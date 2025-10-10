@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<robot name="uni_cycle">
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <cylinder length="0.2" radius="0.6"/>
+      </geometry>
+    </visual>
+  </link>
+</robot>
