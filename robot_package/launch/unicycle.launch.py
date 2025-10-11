@@ -5,11 +5,8 @@ import os
 
 def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='robot_package').find('robot_package')
-    urdfModelPath = os.path.join(pkgPath, 'urdf/unicycle.urdf')
-
-    with open(urdfModelPath, 'r') as infp:
-        robot_desc = infp.read()
-
+    xacroModelPath = os.path.join(pkgPath, 'urdf/unicycle.urdf.xacro')    
+    robot_desc = Command(['xacro ', xacroModelPath])
     params = {'robot_description': robot_desc}
 
     robot_state_publisher_node = launch_ros.actions.Node(
@@ -50,7 +47,7 @@ def generate_launch_description():
 
         launch.actions.DeclareLaunchArgument(
             name='model',
-            default_value=urdfModelPath,
+            default_value=xacroModelPath,
             description='Path to the urdf model file'
         ),
 
