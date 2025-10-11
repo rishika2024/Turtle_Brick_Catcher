@@ -8,6 +8,7 @@ def generate_launch_description():
     xacroModelPath = os.path.join(pkgPath, 'urdf/unicycle.urdf.xacro')    
     robot_desc = Command(['xacro ', xacroModelPath])
     params = {'robot_description': robot_desc}
+    rviz_config_file = os.path.join(pkgPath, 'rviz', 'rviz_config')
 
     robot_state_publisher_node = launch_ros.actions.Node(
         package='robot_state_publisher',
@@ -35,7 +36,8 @@ def generate_launch_description():
         package='rviz2',
         executable='rviz2',
         name='rviz2',
-        output='screen'
+        output='screen',
+        arguments=['-d', rviz_config_file]
     )
 
     return launch.LaunchDescription([
