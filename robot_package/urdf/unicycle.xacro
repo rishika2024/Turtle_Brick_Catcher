@@ -12,7 +12,7 @@
     </material>
 
     <material name="red">
-        <color rgba="1.0 1.0 0.0 1"/>
+        <color rgba="1.0 0.0 0.0 1"/>
     </material>
 
     <material name="blue">
