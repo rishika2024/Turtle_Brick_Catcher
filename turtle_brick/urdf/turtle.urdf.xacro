@@ -16,15 +16,29 @@
 
     <link name="world"></link>    
 
-    <link name="platform_link">
+    <link name="odom"></link>
+
+    <joint name="world_to_odom" type="fixed">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="world"/>
+        <child link="odom"/>        
+    </joint>
+
+    <joint name="odom_to_base" type="fixed">
+        <origin xyz="0 0 ${stem_length+(2*wheel_radius)+(base_height/2)}" rpy="0 0 0"/>
+        <parent link="odom"/>
+        <child link="base_link"/>        
+    </joint>
+
+    <link name="base_link">
       <visual>
       <origin xyz = "0 0 0" rpy = "0 0 0"/>
         <geometry>
-          <cylinder radius="${platform_radius}" length="${platform_length}"/>          
+          <box size="${base_length} ${base_width} ${base_height}"/>          
         </geometry>
-        <material name="green"/>
+        <material name="blue"/>
       </visual>
-    </link>
+    </link> 
 
     <link name="connecting_cylinder_link">
       <visual>
@@ -36,15 +50,15 @@
       </visual>
     </link>
 
-    <link name="base_link">
+    <link name="platform_link">
       <visual>
       <origin xyz = "0 0 0" rpy = "0 0 0"/>
         <geometry>
-          <box size="${base_length} ${base_width} ${base_height}"/>          
+          <cylinder radius="${platform_radius}" length="${platform_length}"/>          
         </geometry>
-        <material name="blue"/>
+        <material name="green"/>
       </visual>
-    </link> 
+    </link>
 
     <link name="stem_link">
       <visual>
@@ -65,12 +79,6 @@
         <material name="grey"/>
       </visual>
     </link> 
-
-    <joint name="base_joint" type="fixed">
-        <origin xyz="0 0 ${stem_length+(2*wheel_radius)+(base_height/2)}" rpy="0 0 0"/>
-        <parent link="world"/>
-        <child link="base_link"/>        
-    </joint>
 
     <joint name="cylinder_to_platform" type="revolute">
       <origin xyz="0 0 ${(cylinder_length+platform_length)/2}" rpy="0 0 0"/>
@@ -98,8 +106,6 @@
       <parent link="stem_link"/>
       <child link="wheel_link"/>
       <axis xyz="0 1 0"/>
-    </joint>
-
-   
+    </joint>   
 
 </robot>

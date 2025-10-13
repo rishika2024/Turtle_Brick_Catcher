@@ -39,6 +39,12 @@ def generate_launch_description():
         output='screen',
         arguments=['-d', rviz_config_file]
     )
+    movement_node = launch_ros.actions.Node(       
+            package='turtle_brick',
+            executable='turtle_robot',
+            name='turtle_robot',
+            output='screen'
+    )
 
     return launch.LaunchDescription([
         launch.actions.DeclareLaunchArgument(
@@ -56,5 +62,6 @@ def generate_launch_description():
         robot_state_publisher_node,
         joint_state_publisher_node,
         joint_state_publisher_gui_node,
-        rviz_node
+        rviz_node,
+        movement_node
     ])
