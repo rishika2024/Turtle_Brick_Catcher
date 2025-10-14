@@ -7,7 +7,7 @@ from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster, TransformStamped
 from geometry_msgs.msg import Twist
 from turtlesim_msgs.msg import Pose
-
+from turtle_brick_interfaces.srv import SetCoordinates
 import math
 
 class TurtleRobot(Node):
@@ -18,9 +18,10 @@ class TurtleRobot(Node):
         qos_profile = QoSProfile(depth=10)
         self.joint_pub = self.create_publisher(JointState, 'joint_states', qos_profile)
         self.broadcaster = TransformBroadcaster(self, qos=qos_profile)
-        self.timer = self.create_timer(1/30, self.update)
+        #self.timer = self.create_timer(1/30, self.update)
         self.cmd_vel_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', 10)
-        self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, 10)      
+        self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, 10)    
+        self.srv_coordinates = self.create_service(SetCoordinates, 'setcoordinates', self.handle_coordinates)  
         
         self.degree = pi / 180.0
         self.tolerence = 0.01
@@ -39,6 +40,8 @@ class TurtleRobot(Node):
         self.joint_state = JointState()
 
         self.get_logger().info("{0} started".format(self.get_name()))
+
+    
         
     def pose_callback(self, pose_msg ):
 
@@ -92,23 +95,16 @@ class TurtleRobot(Node):
         self.cmd_vel_pub.publish(msg) 
         return False
     
-    def get_goal_position(self):
-        while rclpy.ok(): # Continue as long as ROS 2 is running
+    def handle_coordinates(self, request, response):
+        self.get_logger().info(f"Got: x={request.x}, y={request.y}")       
             
-            target_x = input("Enter the goal x coordinate: ")
-            target_y = input("Enter the goal y coordinate: ")           
-                
-            msg = Float64()
-            msg.x = target_x
-            msg.y = target_y
-            self.publisher_.publish(msg)
-            self.get_logger().info(f'Goal X coordinate: "{target_x}" and Goal Y coordinate: "{target_y}"')  
-
-            current_x = self.current_pose.x
-            current_y = self.current_pose.y
-            current_theta = self.current_pose.theta
-
-            self.reach_target(self, target_x = target_x, target_y = target_y, current_x = current_x, current_y = current_y , current_theta = current_theta)
+        target_x = request.x
+        target_y = request.y       
+        current_x = self.current_pose.x
+        current_y = self.current_pose.y
+        current_theta = self.current_pose.theta
+        response.success = self.reach_target(self, target_x = target_x, target_y = target_y, current_x = current_x, current_y = current_y , current_theta = current_theta)
+        return response
 
 
 

@@ -1,6 +1,3 @@
-Float64 x
-Float64 y 
-
+geometry_msgs/Point point
 ---
-
-Bool success
+bool success
