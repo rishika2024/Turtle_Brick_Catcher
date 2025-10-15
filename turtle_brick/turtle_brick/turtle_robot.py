@@ -50,8 +50,7 @@ class TurtleRobot(Node):
         self.x = 0.0
         self.y = 0.0
         self.z = 1.6      
-        self.theta = 0.0
-            
+        self.theta = 0.0           
 
         
         # message declarations

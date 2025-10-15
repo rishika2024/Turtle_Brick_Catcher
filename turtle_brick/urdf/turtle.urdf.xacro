@@ -36,7 +36,7 @@
         <geometry>
           <box size="${base_length} ${base_width} ${base_height}"/>          
         </geometry>
-        <material name="blue"/>
+        <material name="pink"/>
       </visual>
     </link> 
 
@@ -46,7 +46,7 @@
         <geometry>
           <cylinder radius="${cylinder_radius}" length="${cylinder_length}"/>          
         </geometry>
-        <material name="grey"/>
+        <material name="violet"/>
       </visual>
     </link>
 
@@ -56,7 +56,7 @@
         <geometry>
           <cylinder radius="${platform_radius}" length="${platform_length}"/>          
         </geometry>
-        <material name="green"/>
+        <material name="blue"/>
       </visual>
     </link>
 
@@ -76,7 +76,7 @@
         <geometry>
           <cylinder radius="${wheel_radius}" length="${wheel_length}"/>           
         </geometry>
-        <material name="grey"/>
+        <material name="orange"/>
       </visual>
     </link> 
 
