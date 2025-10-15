@@ -45,6 +45,16 @@ def generate_launch_description():
             name='turtle_robot',
             output='screen'
     )
+    turtle_node = launch_ros.actions.Node(       
+            package='turtlesim',
+            executable='turtlesim_node',
+            name='turtlesim',
+            output='screen',
+            parameters=[{
+                'use_holonomic': True
+            }]
+
+    )
 
     return launch.LaunchDescription([
         launch.actions.DeclareLaunchArgument(
@@ -63,5 +73,6 @@ def generate_launch_description():
         joint_state_publisher_node,
         joint_state_publisher_gui_node,
         rviz_node,
-        movement_node
+        movement_node,
+        turtle_node
     ])
