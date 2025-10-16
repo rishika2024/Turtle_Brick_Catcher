@@ -7,6 +7,7 @@ from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster, TransformStamped
 from geometry_msgs.msg import Twist
 from turtlesim_msgs.msg import Pose
+from nav_msgs.msg import Odometry
 from turtle_brick_interfaces.srv import SetCoordinates
 import math
 from std_srvs.srv import Empty
@@ -29,6 +30,7 @@ class TurtleRobot(Node):
         self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, 10)    
         self.srv_coordinates = self.create_service(SetCoordinates, 'set_coordinates', self.handle_coordinates)  
         self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
+        self.odom_pub = self.create_publisher(Odometry, 'odom', 10)
         
         self.degree = pi / 180.0
         self.tolerance = 0.01
@@ -58,6 +60,8 @@ class TurtleRobot(Node):
         self.odom_trans.header.frame_id = 'odom'
         self.odom_trans.child_frame_id = 'base_link'
         self.joint_state = JointState()
+
+      
 
         self.get_logger().info("{0} started".format(self.get_name()))
     
@@ -112,7 +116,9 @@ class TurtleRobot(Node):
             msg.linear.y = 0.0
 
         self.cmd_vel_pub.publish(msg) 
-        return False
+        return False   
+    
+
     
     async def handle_coordinates(self, request, response):
 
@@ -157,6 +163,27 @@ class TurtleRobot(Node):
         self.joint_pub.publish(self.joint_state)
         self.broadcaster.sendTransform(self.odom_trans)
 
+        odom = Odometry()
+        odom.header.stamp = self.get_clock().now().to_msg()
+        odom.header.frame_id = "odom"
+        odom.child_frame_id = "base_link"
+        
+        odom.pose.pose.position.x = self.x
+        odom.pose.pose.position.y = self.y
+        odom.pose.pose.position.z = self.z
+        odom.pose.pose.orientation = euler_to_quaternion(0, 0, self.theta)
+        
+        # Ignore covariance
+        odom.pose.covariance = [0.0]*36
+        odom.twist.covariance = [0.0]*36
+        
+        # Directly copy cmd_vel
+        odom.twist.twist.linear.x = self.cmd_vel_dist
+        odom.twist.twist.angular.z = self.cmd_vel_theta
+        
+        # Publish it
+        self.odom_pub.publish(odom)
+        
         # Move turtlesim:
         if self.goal_active:
             goal_reached = self.reach_target(target_x = self.target.x, target_y = self.target.y, current_x = self.current_pose.x, current_y = self.current_pose.y, current_theta = self.current_pose.theta)

@@ -13,6 +13,7 @@ setup(
         ('share/' + package_name + '/launch', ['launch/turtle.launch.py']),
         ('share/' + package_name + '/urdf', ['urdf/turtle.urdf.xacro']),
         ('share/' + package_name + '/urdf', ['urdf/turtle.xacro']),
+        ('share/' + package_name + '/rviz', ['rviz/turtle_robot.rviz']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
