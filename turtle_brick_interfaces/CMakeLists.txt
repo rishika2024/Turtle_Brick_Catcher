@@ -7,13 +7,6 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
-find_package(geometry_msgs REQUIRED)  # Must be found before generating interfaces
-
-# Explicitly pass dependencies to rosidl_generate_interfaces
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "srv/SetCoordinates.srv"
-  DEPENDENCIES geometry_msgs
-)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
@@ -27,6 +20,5 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-ament_export_dependencies(rosidl_default_runtime geometry_msgs)
 
 ament_package()
