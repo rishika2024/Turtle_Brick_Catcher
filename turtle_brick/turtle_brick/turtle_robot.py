@@ -52,9 +52,9 @@ class TurtleRobot(Node):
         self.x = 0.0
         self.y = 0.0
         self.z = 1.6      
-        self.theta = 0.0           
+        self.theta = 0.0  
 
-        
+      
         # message declarations
         self.odom_trans = TransformStamped()
         self.odom_trans.header.frame_id = 'odom'
@@ -115,6 +115,7 @@ class TurtleRobot(Node):
             msg.linear.x = self.cmd_vel_dist
             msg.linear.y = 0.0
 
+
         self.cmd_vel_pub.publish(msg) 
         return False   
     
@@ -163,6 +164,8 @@ class TurtleRobot(Node):
         self.joint_pub.publish(self.joint_state)
         self.broadcaster.sendTransform(self.odom_trans)
 
+        #send it to odom
+
         odom = Odometry()
         odom.header.stamp = self.get_clock().now().to_msg()
         odom.header.frame_id = "odom"
@@ -178,8 +181,9 @@ class TurtleRobot(Node):
         odom.twist.covariance = [0.0]*36
         
         # Directly copy cmd_vel
-        odom.twist.twist.linear.x = self.cmd_vel_dist
-        odom.twist.twist.angular.z = self.cmd_vel_theta
+        odom.twist.twist.linear.x = self.cmd_vel_dist * cos(self.theta)
+        odom.twist.twist.linear.x = self.cmd_vel_dist * sin(self.theta)
+        odom.twist.twist.angular.z = self.cmd_vel_theta.z
         
         # Publish it
         self.odom_pub.publish(odom)

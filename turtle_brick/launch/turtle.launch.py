@@ -49,10 +49,7 @@ def generate_launch_description():
             package='turtlesim',
             executable='turtlesim_node',
             name='turtlesim',
-            output='screen',
-            parameters=[{
-                'use_holonomic': True
-            }]
+            output='screen',           
 
     )
 
