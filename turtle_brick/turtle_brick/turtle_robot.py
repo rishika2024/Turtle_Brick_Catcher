@@ -30,7 +30,7 @@ class TurtleRobot(Node):
         self.cmd_vel_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', qos_profile)
         self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, qos_profile) 
         self.goal_sub = self.create_subscription(PoseStamped, 'goal_pose', self.goal_pose_callback, qos_profile)    
-        #self.srv_coordinates = self.create_service(SetCoordinates, 'set_coordinates', self.handle_coordinates)  
+        
         self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
         self.odom_pub = self.create_publisher(Odometry, 'odom', qos_profile)
         
@@ -133,20 +133,7 @@ class TurtleRobot(Node):
     
 
     
-    """async def handle_coordinates(self, request, response):
-
-        reset_req = Empty.Request()        
-        await self.client.call_async(reset_req)
-        self.get_logger().info("/reset complete")
-
-        self.target = request.point
-        
-        self.goal_active = True 
-        self.get_logger().info(f"Got: x={request.point.x}, y={request.point.y}")             
-         
-
-        response.success = True
-        return response"""
+    
     
     def goal_pose_callback(self, msg: PoseStamped):
         

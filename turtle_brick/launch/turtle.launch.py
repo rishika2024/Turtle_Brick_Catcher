@@ -49,9 +49,12 @@ def generate_launch_description():
             package='turtlesim',
             executable='turtlesim_node',
             name='turtlesim',
-            output='screen',           
-
+            output='screen',  
+            parameters=[
+                {'holonomic': True} # Set the custom parameter
+            ]  
     )
+
 
     return launch.LaunchDescription([
         launch.actions.DeclareLaunchArgument(
@@ -71,5 +74,5 @@ def generate_launch_description():
         joint_state_publisher_gui_node,
         rviz_node,
         movement_node,
-        turtle_node
+        turtle_node,        
     ])
