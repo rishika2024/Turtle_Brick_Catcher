@@ -107,14 +107,14 @@ class TurtleRobot(Node):
         if abs(theta_error) > 0.01:
             self.cmd_vel_theta = theta_error * 3
             msg.angular.z = self.cmd_vel_theta
-            msg.linear.x = 0.0
-            msg.linear.y = 0.0
+            msg.linear.x = 0.0            
+            self.cmd_vel_dist = msg.linear.x
         else: 
             self.cmd_vel_dist = current_distance * 2
             msg.angular.z = 0.0
             msg.linear.x = self.cmd_vel_dist
-            msg.linear.y = 0.0
-
+            self.cmd_vel_theta = msg.angular.z
+           
 
         self.cmd_vel_pub.publish(msg) 
         return False   
