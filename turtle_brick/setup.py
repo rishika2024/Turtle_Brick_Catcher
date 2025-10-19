@@ -11,10 +11,14 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/launch', ['launch/turtle.launch.py']),
+        ('share/' + package_name + '/launch', ['launch/show_turtle.launch.py']),
+        ('share/' + package_name + '/launch', ['launch/turtle_arena.launch.py']),
         ('share/' + package_name + '/urdf', ['urdf/turtle.urdf.xacro']),
         ('share/' + package_name + '/urdf', ['urdf/turtle.xacro']),
         ('share/' + package_name + '/rviz', ['rviz/turtle_robot.rviz']),
+        ('share/' + package_name + '/rviz', ['rviz/arena.rviz']),
     ],
+   
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='rishika2024',
@@ -24,7 +28,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-             'turtle_robot = turtle_brick.turtle_robot:main'
+             'turtle_robot = turtle_brick.turtle_robot:main',
+             'arena = turtle_brick.arena:main'
         ],
     },
 )

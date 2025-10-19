@@ -9,10 +9,12 @@ from geometry_msgs.msg import Twist
 from turtlesim_msgs.msg import Pose
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
-from turtle_brick_interfaces.srv import SetCoordinates
 import math
 from std_srvs.srv import Empty
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+
+#ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
+
 
 class TurtleRobot(Node):
 
@@ -54,7 +56,8 @@ class TurtleRobot(Node):
 
         self.x = 0.0
         self.y = 0.0
-        self.z = 1.6      
+        self.z = 1.6    
+        self.wheel_radius = 0.5  
         self.theta = 0.0  
 
         # Pose tracking
@@ -67,6 +70,10 @@ class TurtleRobot(Node):
         self.odom_trans.header.frame_id = 'odom'
         self.odom_trans.child_frame_id = 'base_link'
         self.joint_state = JointState()
+
+        self.odom = Odometry()        
+        self.odom.header.frame_id = "odom"
+        self.odom.child_frame_id = "base_link"
 
       
 
@@ -157,12 +164,10 @@ class TurtleRobot(Node):
         self.joint_state.position = [self.platform, self.stem, self.wheel]          
 
         self.odom_trans.header.stamp = now.to_msg()
+        self.odom.header.stamp = now.to_msg()
 
         # send it to odom
-        odom = Odometry()
-        odom.header.stamp = self.get_clock().now().to_msg()
-        odom.header.frame_id = "odom"
-        odom.child_frame_id = "base_link"
+        
         
         if self.current_pose is not None and self.previous_pose is not None:            
             self.odom_trans.transform.translation.x = self.current_pose.x
@@ -176,23 +181,25 @@ class TurtleRobot(Node):
             self.broadcaster.sendTransform(self.odom_trans)
 
         
-            odom.pose.pose.position.x = self.current_pose.x
-            odom.pose.pose.position.y = self.current_pose.y
-            odom.pose.pose.position.z = self.z
-            odom.pose.pose.orientation = euler_to_quaternion(0, 0, self.current_pose.theta)
+            self.odom.pose.pose.position.x = self.current_pose.x
+            self.odom.pose.pose.position.y = self.current_pose.y
+            self.odom.pose.pose.position.z = self.z
+            self.odom.pose.pose.orientation = euler_to_quaternion(0, 0, self.current_pose.theta)
             
             # Ignore covariance
-            odom.pose.covariance = [0.0]*36
-            odom.twist.covariance = [0.0]*36
-            
+            self.odom.pose.covariance = [0.0]*36
+            self.odom.twist.covariance = [0.0]*36
+           
             # Directly copy cmd_vel
-            odom.twist.twist.linear.x = (self.current_pose.x - self.previous_pose.x)/dt
-            odom.twist.twist.linear.y = (self.current_pose.y - self.previous_pose.y)/dt
-            odom.twist.twist.angular.z = (self.current_pose.theta - self.previous_pose.theta)/dt
-            self.stem = self.current_pose.theta
+            self.odom.twist.twist.linear.x = (self.current_pose.x - self.previous_pose.x)/dt
+            self.odom.twist.twist.linear.y = (self.current_pose.y - self.previous_pose.y)/dt
+            self.odom.twist.twist.angular.z = (self.current_pose.theta - self.previous_pose.theta)/dt
+            #self.stem = self.current_pose.theta
+            #self.wheel += self.cmd_vel_dist / self.wheel_radius
+            
             
             # Publish it
-            self.odom_pub.publish(odom)
+            self.odom_pub.publish(self.odom)
         
             # Move turtlesim:
             if self.goal_active and self.target_x is not None and self.target_y is not None:

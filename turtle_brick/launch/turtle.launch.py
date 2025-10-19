@@ -9,6 +9,7 @@ def generate_launch_description():
     robot_desc = Command(['xacro ', xacroModelPath])
     params = {'robot_description': robot_desc}
     rviz_config_file = os.path.join(pkgPath, 'rviz/turtle_robot.rviz')
+    
 
     robot_state_publisher_node = launch_ros.actions.Node(
         package='robot_state_publisher',
