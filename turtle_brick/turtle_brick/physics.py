@@ -45,7 +45,7 @@ class World:
         Update the brick's location by having it fall in gravity for one timestep.
         """
         x,y,z = self.brick
-        z = z - 0.5*self.gravity*self.dt**2        
+        z += 0.5*self.gravity*self.dt**2        
         self.vel_z+=self.gravity*self.dt
 
         if z<=0.0:
