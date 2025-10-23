@@ -1,16 +1,19 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.substitutions import Command, LaunchConfiguration, EqualsSubstitution
-from launch.conditions import IfCondition
+from launch.substitutions import Command, LaunchConfiguration
+from launch.conditions import LaunchConfigurationEquals
+from launch.substitutions import EqualsSubstitution
 import launch_ros
 import os
+from launch.conditions import IfCondition
 
 
 def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')
-    xacroModelPath = os.path.join(pkgPath, 'urdf', 'turtle.urdf.xacro')
-    default_rviz_config = os.path.join(pkgPath, 'rviz', 'turtle_robot.rviz')
+    xacroModelPath = os.path.join(pkgPath, 'urdf/turtle.urdf.xacro')
+    rviz_config_file = os.path.join(pkgPath, 'rviz/turtle_robot.rviz')
 
+    # Launch arguments
     use_jsp_arg = DeclareLaunchArgument(
         'use_jsp',
         default_value='gui',
@@ -19,13 +22,15 @@ def generate_launch_description():
 
     rviz_config_arg = DeclareLaunchArgument(
         'rviz_config',
-        default_value=default_rviz_config,
+        default_value=rviz_config_file,
         description="Path to the RViz config file."
     )
 
-    robot_desc = Command(['xacro', xacroModelPath])
+    # Robot description
+    robot_desc = Command(['xacro ', xacroModelPath])
     params = {'robot_description': robot_desc}
 
+    # Core nodes
     robot_state_publisher_node = launch_ros.actions.Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -38,6 +43,7 @@ def generate_launch_description():
         executable='joint_state_publisher_gui',
         name='joint_state_publisher_gui',
         condition=IfCondition(EqualsSubstitution(LaunchConfiguration('use_jsp'), 'gui'))
+  
     )
 
     joint_state_publisher_node = launch_ros.actions.Node(

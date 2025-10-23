@@ -10,13 +10,16 @@ from turtle_brick.physics import  World
 from tf2_ros import TransformBroadcaster, TransformStamped
 from turtle_brick_interfaces.srv import Place
 from turtle_brick_interfaces.srv import Drop
-
+from tf2_ros.buffer import Buffer
+from tf2_ros.transform_listener import TransformListener
 
 
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from builtin_interfaces.msg import Duration
 
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
+#ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 5.0, y: 5.0, z: 5.0}}"
+#
 
 
 class Arena(Node):
@@ -39,7 +42,7 @@ class Arena(Node):
         self.srv_drop = self.create_service(Drop, 'drop', self.drop_brick)
         self.publish_arena()
         self.drop = False
-        self.create_brick = False
+        
 
         
         
@@ -77,7 +80,7 @@ class Arena(Node):
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
         self.world = World(brick=(x,y,z), gravity=-9.81, radius=0.6, dt=0.1) 
-        self.get_logger.info(f'Bricke placed at x:{x}, y:{y}, z:{z}')         
+        self.get_logger().info(f'Bricke placed at x:{x}, y:{y}, z:{z}')         
          
         response.success = True
         return response

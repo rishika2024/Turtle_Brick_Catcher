@@ -9,7 +9,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')
     rviz_config_file = os.path.join(pkgPath, 'rviz/arena.rviz')
-    turtle_launch_file = os.path.join(pkgPath, 'launch', 'turtle.launch.py')
+    turtle_launch_file = os.path.join(pkgPath, 'launch', 'run_turtle.launch.py')
 
     arena_node = launch_ros.actions.Node(
             package='turtle_brick',

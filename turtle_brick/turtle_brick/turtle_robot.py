@@ -15,6 +15,7 @@ from std_srvs.srv import Empty
 #from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
+#ros2 topic pub /tilt turtle_brick_interfaces/msg/Tilt "{tilt_angle: 0.5236}" --once
 
 
 class TurtleRobot(Node):
@@ -62,6 +63,7 @@ class TurtleRobot(Node):
         self.wheel_radius = 0.5  
         self.theta = 0.0  
         self.tilt_angle = 0.0
+        self.platform_height = 2.9
 
         # Pose tracking
         self.previous_pose = None
@@ -153,7 +155,7 @@ class TurtleRobot(Node):
         self.target_x = msg.pose.position.x
         self.target_y = msg.pose.position.y
 
-        # Optionally: store target orientation if needed
+        
         self.goal_active = True
         self.get_logger().info(f"New goal received: x={self.target_x}, y={self.target_y}")      
     
@@ -194,7 +196,7 @@ class TurtleRobot(Node):
             self.odom.pose.pose.position.x = self.current_pose.x
             self.odom.pose.pose.position.y = self.current_pose.y
             self.odom.pose.pose.position.z = self.z
-            self.odom.pose.pose.orientation = euler_to_quaternion(0, 0, self.current_pose.theta)
+            self.odom.pose.pose.orientation = euler_to_quaternion(0, 0, 0)
             
             # Ignore covariance
             self.odom.pose.covariance = [0.0]*36
