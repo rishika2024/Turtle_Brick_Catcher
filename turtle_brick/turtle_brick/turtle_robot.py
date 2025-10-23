@@ -7,12 +7,12 @@ from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster, TransformStamped
 from geometry_msgs.msg import Twist
 from turtlesim_msgs.msg import Pose
-from
+from turtle_brick_interfaces.msg import Tilt
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 import math
 from std_srvs.srv import Empty
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+#from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
 
@@ -23,7 +23,7 @@ class TurtleRobot(Node):
         super().__init__('turtle_robot')
 
         # Callback group for mutually exclusive callbacks
-        self.cbgroup = MutuallyExclusiveCallbackGroup()
+        #self.cbgroup = MutuallyExclusiveCallbackGroup()
 
         qos_profile = QoSProfile(depth=10)
         self.joint_pub = self.create_publisher(JointState, 'joint_states', qos_profile)
@@ -33,9 +33,9 @@ class TurtleRobot(Node):
         self.cmd_vel_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', qos_profile)
         self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, qos_profile) 
         self.goal_sub = self.create_subscription(PoseStamped, 'goal_pose', self.goal_pose_callback, qos_profile)    
-        self.tilt_sub = self.pose_sub = self.create_subscription(Tilt, 'tilt', self.pose_callback, qos_profile) 
+        self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile) 
         
-        self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
+        #self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
         self.odom_pub = self.create_publisher(Odometry, 'odom', qos_profile)
         
         self.degree = pi / 180.0
@@ -61,6 +61,7 @@ class TurtleRobot(Node):
         self.z = 1.6    
         self.wheel_radius = 0.5  
         self.theta = 0.0  
+        self.tilt_angle = 0.0
 
         # Pose tracking
         self.previous_pose = None
@@ -141,8 +142,11 @@ class TurtleRobot(Node):
         return False   
     
 
-    
-    
+    def tilt_callback(self, msg: Tilt):
+        self.get_logger().info(f'Given Tilt Angle: {msg.tilt_angle}')
+        self.tilt_angle = msg.tilt_angle
+        return 
+
     
     def goal_pose_callback(self, msg: PoseStamped):
         
@@ -156,6 +160,10 @@ class TurtleRobot(Node):
 
 
     def update(self):
+
+        self.platform = self.tilt_angle
+        
+
         # update joint_state
         now = self.get_clock().now()
         dt = (now - self.last_time).nanoseconds * 1e-9

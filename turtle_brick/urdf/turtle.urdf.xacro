@@ -78,7 +78,7 @@
         </geometry>
         <material name="orange"/>
       </visual>
-    </link> 
+    </link>    
 
     <joint name="cylinder_to_platform" type="revolute">
       <origin xyz="0 0 ${(cylinder_length+platform_length)/2}" rpy="0 0 0"/>

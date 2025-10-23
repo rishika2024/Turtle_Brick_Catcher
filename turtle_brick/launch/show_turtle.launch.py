@@ -3,11 +3,12 @@ from launch.substitutions import Command, LaunchConfiguration
 import launch_ros
 import os
 
+
 def generate_launch_description():
     # Find package and important file paths
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')
-    xacroModelPath = os.path.join(pkgPath, 'urdf/turtle.urdf.xacro')
-    default_rviz_config = os.path.join(pkgPath, 'rviz/turtle_robot.rviz')
+    xacroModelPath = os.path.join(pkgPath, 'urdf', 'turtle.urdf.xacro')
+    default_rviz_config = os.path.join(pkgPath, 'rviz', 'turtle_robot.rviz')
 
     # Launch arguments
     use_jsp_arg = launch.actions.DeclareLaunchArgument(
@@ -28,10 +29,10 @@ def generate_launch_description():
     )
 
     # Robot description (from xacro)
-    robot_desc = Command(['xacro ', xacroModelPath])
+    robot_desc = Command(['xacro', xacroModelPath])
     params = {'robot_description': robot_desc}
 
-    # Core robot_state_publisher node
+    # Robot State Publisher
     robot_state_publisher_node = launch_ros.actions.Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -39,22 +40,25 @@ def generate_launch_description():
         parameters=[params]
     )
 
+    # Joint State Publisher (GUI)
     joint_state_publisher_gui_node = launch_ros.actions.Node(
         package='joint_state_publisher_gui',
         executable='joint_state_publisher_gui',
         name='joint_state_publisher_gui',
-        condition=launch.conditions.LaunchConfigurationEquals(LaunchConfiguration('use_jsp'), 'gui')
+        condition=launch.conditions.IfCondition(
+            LaunchConfiguration('use_jsp').perform(None) == 'gui'
+        )
     )
-    
-    # Conditional joint_state_publisher nodes
+
+    # Joint State Publisher (non-GUI)
     joint_state_publisher_node = launch_ros.actions.Node(
         package='joint_state_publisher',
         executable='joint_state_publisher',
         name='joint_state_publisher',
-        condition=launch.conditions.LaunchConfigurationEquals(LaunchConfiguration('use_jsp'), 'jsp')
+        condition=launch.conditions.IfCondition(
+            LaunchConfiguration('use_jsp').perform(None) == 'jsp'
+        )
     )
-
-    
 
     # RViz node
     rviz_node = launch_ros.actions.Node(
@@ -70,7 +74,7 @@ def generate_launch_description():
         use_jsp_arg,
         rviz_config_arg,
         robot_state_publisher_node,
-        joint_state_publisher_node,
         joint_state_publisher_gui_node,
-        rviz_node,
+        joint_state_publisher_node,
+        rviz_node
     ])
