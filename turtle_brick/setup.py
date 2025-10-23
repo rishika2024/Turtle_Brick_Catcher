@@ -17,7 +17,7 @@ setup(
         ('share/' + package_name + '/urdf', ['urdf/turtle.xacro']),
         ('share/' + package_name + '/rviz', ['rviz/turtle_robot.rviz']),
         ('share/' + package_name + '/rviz', ['rviz/arena.rviz']),
-        ('share/' + package_name + '/config', ['config/config.yaml']),
+        ('share/' + package_name + '/config', ['config/turtle.yaml']),
     ],
    
     install_requires=['setuptools'],
