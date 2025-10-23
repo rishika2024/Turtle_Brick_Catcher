@@ -1,20 +1,12 @@
-
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
-
-
 from visualization_msgs.msg import Marker, MarkerArray
-
-from turtle_brick.physics import  World
+from turtle_brick.physics import World
 from tf2_ros import TransformBroadcaster, TransformStamped
-
-
-
+from turtle_brick_interfaces.srv import Place, Drop
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from builtin_interfaces.msg import Duration
-
-#ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
 
 
 class Arena(Node):
@@ -22,24 +14,27 @@ class Arena(Node):
     def __init__(self):
         super().__init__('arena')
 
-        # Callback group for mutually exclusive callbacks
         self.cbgroup = MutuallyExclusiveCallbackGroup()
-        qos_profile = QoSProfile(depth=10)        
-        self.last_time = self.get_clock().now()        
+        qos_profile = QoSProfile(depth=10)
+
         self.timer_update = self.create_timer(1/250, self.update)
         self.marker_wall_pub = self.create_publisher(MarkerArray, 'wall_marker_array', qos_profile)
         self.marker_brick_pub = self.create_publisher(Marker, 'brick_marker', qos_profile)
+
         self.origin_list = [[-0.125, 5.544445], [5.544445, -0.125], [5.544445, 11.21389], [11.21389, 5.544445]]  
-        self.scale_list =   [[0.25, 11.08889], [11.08889, 0.25], [11.08889, 0.25], [0.25, 11.08889]]     
-        self.world = World(brick=(5.0, 5.0, 20.0), gravity=-9.81, radius=0.6, dt=0.1)
+        self.scale_list = [[0.25, 11.08889], [11.08889, 0.25], [11.08889, 0.25], [0.25, 11.08889]]     
+
         self.tf_broadcaster = TransformBroadcaster(self)
+        self.srv_place = self.create_service(Place, 'place', self.place_brick) 
+        self.srv_drop = self.create_service(Drop, 'drop', self.drop_brick)
+
         self.publish_arena()
-        
-        
+        self.brick = (0.0, 0.0, 0.0)
+        self.world = None
+        self.dropping = False 
 
 
     def publish_arena(self):
-
         walls_array = MarkerArray()        
         for i in range(4):
             wall = Marker()
@@ -52,9 +47,6 @@ class Arena(Node):
             wall.pose.position.x = self.origin_list[i][0]
             wall.pose.position.y = self.origin_list[i][1]
             wall.pose.position.z = 0.5
-            wall.pose.orientation.x = 0.0
-            wall.pose.orientation.y = 0.0
-            wall.pose.orientation.z = 0.0
             wall.pose.orientation.w = 1.0
             wall.scale.x = self.scale_list[i][0]
             wall.scale.y = self.scale_list[i][1]
@@ -63,14 +55,43 @@ class Arena(Node):
             wall.color.g = 1.0
             wall.color.b = 0.0
             wall.color.a = 0.8 
-            wall.lifetime = Duration(sec=0, nanosec=0) 
+            wall.lifetime = Duration(sec=0, nanosec=0)
             walls_array.markers.append(wall)             
         self.marker_wall_pub.publish(walls_array)
 
+
+    def place_brick(self, request, response):  
+        x, y, z = request.point.x, request.point.y, request.point.z
+        self.brick = (x, y, z)
+        self.world = World(brick=self.brick, gravity=-9.81, radius=0.6, dt=0.004)
+        self.dropping = False
+        self.get_logger().info(f"Brick placed at ({x}, {y}, {z})")
+
+        response.success = True
+        return response
+
+
+    def drop_brick(self, request, response):
+        if self.world is None:
+            response.success = False            
+            return response
+
+        self.dropping = True
+        self.get_logger().info("Brick drop started.")
+        response.success = True        
+        return response
+
+
     def update(self):
-        self.publish_arena() 
-        self.world.drop()
-        x,y,z = self.world.brick
+        self.publish_arena()
+
+        if self.world is None:
+            return
+
+        if self.dropping:
+            self.world.drop()
+
+        x, y, z = self.world.brick
         brick = Marker()
         brick.header.frame_id = "world"
         brick.header.stamp = self.get_clock().now().to_msg()
@@ -81,9 +102,6 @@ class Arena(Node):
         brick.pose.position.x = x
         brick.pose.position.y = y
         brick.pose.position.z = z
-        brick.pose.orientation.x = 0.0
-        brick.pose.orientation.y = 0.0
-        brick.pose.orientation.z = 0.0
         brick.pose.orientation.w = 1.0
         brick.scale.x = 0.4
         brick.scale.y = 0.3
@@ -98,15 +116,12 @@ class Arena(Node):
         transform.header.stamp = self.get_clock().now().to_msg()
         transform.header.frame_id = "world"
         transform.child_frame_id = "brick"
-
         transform.transform.translation.x = x
         transform.transform.translation.y = y
         transform.transform.translation.z = z
-
         self.tf_broadcaster.sendTransform(transform)
 
 
- 
 def main(args=None):
     rclpy.init(args=args)            
     node = Arena()                    
