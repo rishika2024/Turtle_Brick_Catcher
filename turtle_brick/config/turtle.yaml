@@ -1,7 +1,7 @@
 # Node-specific parameters   
 
 
-wheel_radius: 0.5
+wheel_radius: 0.25
 platform_height: 2.6
 
 turtle_robot:
@@ -16,4 +16,6 @@ arena:
     wall_thickness: 0.25
     arena_size_x: 11.08889
     arena_size_y: 11.08889
+    gravity_accel: -9.8
+
 

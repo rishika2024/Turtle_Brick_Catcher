@@ -12,6 +12,10 @@ from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 import math
 from std_srvs.srv import Empty
+import yaml
+import os
+from ament_index_python.packages import get_package_share_directory
+
 #from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
@@ -23,8 +27,22 @@ class TurtleRobot(Node):
     def __init__(self):
         super().__init__('turtle_robot')
 
-        # Callback group for mutually exclusive callbacks
-        #self.cbgroup = MutuallyExclusiveCallbackGroup()
+        config_path = os.path.join(
+        get_package_share_directory('turtle_brick'), 'config', 'turtle.yaml')
+
+        with open(config_path, 'r') as file:
+            params = yaml.safe_load(file)
+        
+        
+        self.wheel_radius = params['wheel_radius']  
+        self.platform_height = params['wheel_radius']
+        self.base_height = (13/9)*self.wheel_radius + (5/9)*self.platform_height 
+        
+       
+        robot_params = params['turtle_robot']['ros__parameters']
+        self.max_linear_speed = robot_params['max_linear_speed']
+        self.tolerance = robot_params['tolerance']
+
 
         qos_profile = QoSProfile(depth=10)
         self.joint_pub = self.create_publisher(JointState, 'joint_states', qos_profile)
@@ -38,15 +56,13 @@ class TurtleRobot(Node):
         
         #self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
         self.odom_pub = self.create_publisher(Odometry, 'odom', qos_profile)
-        
-        self.degree = pi / 180.0
-        self.tolerance = 0.01
+       
 
         # robot state
         self.platform = 0.0       
         self.stem = 0.0
         self.wheel = 0.0
-        self.base_height = 1.6
+        
 
         #turtle state
         self.cmd_vel_theta = 0.0
@@ -136,7 +152,7 @@ class TurtleRobot(Node):
         else: 
             self.cmd_vel_dist = current_distance * 2
             msg.angular.z = 0.0
-            msg.linear.x = self.cmd_vel_dist
+            msg.linear.x = min(self.cmd_vel_dist, self.max_linear_speed)
             
            
 
