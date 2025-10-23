@@ -7,6 +7,7 @@ from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster, TransformStamped
 from geometry_msgs.msg import Twist
 from turtlesim_msgs.msg import Pose
+from
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry
 import math
@@ -32,6 +33,7 @@ class TurtleRobot(Node):
         self.cmd_vel_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', qos_profile)
         self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, qos_profile) 
         self.goal_sub = self.create_subscription(PoseStamped, 'goal_pose', self.goal_pose_callback, qos_profile)    
+        self.tilt_sub = self.pose_sub = self.create_subscription(Tilt, 'tilt', self.pose_callback, qos_profile) 
         
         self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
         self.odom_pub = self.create_publisher(Odometry, 'odom', qos_profile)
