@@ -35,8 +35,9 @@ class TurtleRobot(Node):
         
         
         self.wheel_radius = params['wheel_radius']  
-        self.platform_height = params['wheel_radius']
-        self.base_height = (13/9)*self.wheel_radius + (5/9)*self.platform_height 
+        self.platform_height = params['platform_height']
+        self.base_height = (13/9)*self.wheel_radius + (5/18)*self.platform_height 
+        self.get_logger().info(f"wheel radius = {self.wheel_radius}, platform height = {self.platform_height}")
         
        
         robot_params = params['turtle_robot']['ros__parameters']

@@ -1,7 +1,7 @@
 # Node-specific parameters   
 
 
-wheel_radius: 0.25
+wheel_radius: 0.5
 platform_height: 2.6
 
 turtle_robot:

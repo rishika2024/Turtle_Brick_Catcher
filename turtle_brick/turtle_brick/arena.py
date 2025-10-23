@@ -13,6 +13,9 @@ from turtle_brick_interfaces.srv import Drop
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 
+import yaml
+import os
+from ament_index_python.packages import get_package_share_directory
 
 
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
@@ -27,6 +30,19 @@ class Arena(Node):
 
     def __init__(self):
         super().__init__('arena')
+
+        config_path = os.path.join(
+        get_package_share_directory('turtle_brick'), 'config', 'turtle.yaml')
+
+        with open(config_path, 'r') as file:
+            params = yaml.safe_load(file)
+               
+        
+        self.platform_height = params['platform_height']    
+
+
+       
+       
 
         # Callback group for mutually exclusive callbacks
         self.cbgroup = MutuallyExclusiveCallbackGroup()
@@ -43,6 +59,7 @@ class Arena(Node):
         self.srv_drop = self.create_service(Drop, 'drop', self.drop_brick)
         self.publish_arena()
         self.drop = False
+        self.brick_visible = False
         
 
         
@@ -81,6 +98,7 @@ class Arena(Node):
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
         self.world = World(brick=(x,y,z), gravity=-9.81, radius=0.6, dt=0.1) 
+        self.brick_visible = True
         self.get_logger().info(f'Bricke placed at x:{x}, y:{y}, z:{z}')         
          
         response.success = True
@@ -99,9 +117,7 @@ class Arena(Node):
         self.publish_arena() 
         if self.world == None:
             return
-        
-        if self.drop:
-            self.world.drop()
+        if self.brick_visible:
             x,y,z = self.world.brick
             brick = Marker()
             brick.header.frame_id = "world"
@@ -136,7 +152,10 @@ class Arena(Node):
             transform.transform.translation.z = z
     
             self.tf_broadcaster.sendTransform(transform)
-
+        
+        if self.drop:
+            self.world.drop()
+            
 
  
 def main(args=None):
