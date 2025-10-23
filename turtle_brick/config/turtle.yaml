@@ -1,0 +1,19 @@
+# Node-specific parameters   
+
+
+wheel_radius: 0.5
+platform_height: 2.6
+
+turtle_robot:
+  ros__parameters:
+    max_linear_speed: 2.5
+    tolerance: 0.01
+    
+    
+arena:
+  ros__parameters:
+    wall_height: 1.0
+    wall_thickness: 0.25
+    arena_size_x: 11.08889
+    arena_size_y: 11.08889
+

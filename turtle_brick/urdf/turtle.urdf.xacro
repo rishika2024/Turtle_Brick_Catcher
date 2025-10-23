@@ -4,17 +4,16 @@
 <xacro:property name="config" value="${xacro.load_yaml('$(find turtle_brick)/config/config.yaml')}" />
 
     <xacro:include filename="turtle.xacro" />
-    <xacro:property name="platform_length" value="${config.platform_length}" />
-    <xacro:property name="platform_radius" value="${config.platform_radius}" />
-    <xacro:property name="cylinder_length" value="${config.cylinder_length}"/>
-    <xacro:property name="cylinder_radius" value="${config.cylinder_radius}"/>
-    <xacro:property name="base_length" value="${config.base_length}" />
-    <xacro:property name="base_width" value="${config.base_width}" />
-    <xacro:property name="base_height" value="${config.base_height}" />
-    <xacro:property name="stem_radius" value="${config.stem_radius}" />
-    <xacro:property name="stem_length" value="${config.stem_length}" />
     <xacro:property name="wheel_radius" value="${config.wheel_radius}" />
-    <xacro:property name="wheel_length" value="${config.wheel_length}"/>
+    <xacro:property name="platform_height" value="${config.platform_height}" />    
+    <xacro:property name="platform_length" value="0.2" />
+    <xacro:property name="platform_radius" value="0.6" />
+    <xacro:property name="cylinder_length" value="${(5/9)*(platform_height - 2*wheel_radius)}" />
+    <xacro:property name="cylinder_radius" value="0.2" />
+    <xacro:property name="base_side" value="${(3/9)*(platform_height - 2*wheel_radius)}" />    
+    <xacro:property name="stem_radius" value="0.15" />
+    <xacro:property name="stem_length" value="${(1/9)*(platform_height - 2*wheel_radius)}" />   
+    <xacro:property name="wheel_length" value="0.2" />
 
     <link name="world"></link>    
 
@@ -27,7 +26,7 @@
     </joint>
 
     <joint name="odom_to_base" type="fixed">
-        <origin xyz="0 0 ${stem_length+(2*wheel_radius)+(base_height/2)}" rpy="0 0 0"/>
+        <origin xyz="0 0 ${stem_length+(2*wheel_radius)+(base_side/2)}" rpy="0 0 0"/>
         <parent link="odom"/>
         <child link="base_link"/>        
     </joint>
@@ -36,7 +35,7 @@
       <visual>
       <origin xyz = "0 0 0" rpy = "0 0 0"/>
         <geometry>
-          <box size="${base_length} ${base_width} ${base_height}"/>          
+          <box size="${base_side} ${base_side} ${base_side}"/>          
         </geometry>
         <material name="pink"/>
       </visual>
@@ -91,13 +90,13 @@
     </joint>
 
     <joint name="base_to_cylinder" type="fixed">
-      <origin xyz="0 0 ${(base_height+cylinder_length)/2}" rpy="0 0 0"/>
+      <origin xyz="0 0 ${(base_side+cylinder_length)/2}" rpy="0 0 0"/>
       <parent link="base_link"/>
       <child link="connecting_cylinder_link"/>
     </joint>
 
     <joint name="base_to_stem" type="continuous">
-      <origin xyz="0 0 ${-1*(stem_length+base_height)/2}" rpy="0 0 0"/>
+      <origin xyz="0 0 ${-1*(stem_length+base_side)/2}" rpy="0 0 0"/>
       <parent link="base_link"/>
       <child link="stem_link"/>
       <axis xyz="0 0 1"/>      
