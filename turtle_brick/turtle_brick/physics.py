@@ -18,6 +18,7 @@ class World:
         self.radius = radius
         self.dt = dt
         self.vel_z = 0.0
+     
 
     
     def brick(self):
@@ -44,6 +45,8 @@ class World:
         """
         Update the brick's location by having it fall in gravity for one timestep.
         """
+      
+        
         x,y,z = self.brick
         z += 0.5*self.gravity*self.dt**2        
         self.vel_z+=self.gravity*self.dt
@@ -53,3 +56,5 @@ class World:
             self.vel_z = 0.0
 
         self.brick = (x,y,z)
+
+   

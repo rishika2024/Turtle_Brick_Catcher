@@ -3,6 +3,7 @@
 
 wheel_radius: 0.5
 platform_height: 2.6
+platform_radius: 0.6
 
 turtle_robot:
   ros__parameters:

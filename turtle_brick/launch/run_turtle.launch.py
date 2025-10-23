@@ -64,7 +64,7 @@ def generate_launch_description():
 
     robo_include = launch.actions.IncludeLaunchDescription(
            PythonLaunchDescriptionSource(robo_launch_file),
-           launch_arguments={'use_jsp': 'jsp'}.items()
+           launch_arguments={'use_jsp': 'none'}.items()
         )
 
 

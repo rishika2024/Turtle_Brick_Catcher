@@ -7,7 +7,7 @@
     <xacro:property name="wheel_radius" value="${config.wheel_radius}" />
     <xacro:property name="platform_height" value="${config.platform_height}" />    
     <xacro:property name="platform_length" value="0.2" />
-    <xacro:property name="platform_radius" value="0.6" />
+    <xacro:property name="platform_radius" value="${config.platform_radius}" />
     <xacro:property name="cylinder_length" value="${(5/9)*(platform_height - 2*wheel_radius)}" />
     <xacro:property name="cylinder_radius" value="0.2" />
     <xacro:property name="base_side" value="${(3/9)*(platform_height - 2*wheel_radius)}" />    

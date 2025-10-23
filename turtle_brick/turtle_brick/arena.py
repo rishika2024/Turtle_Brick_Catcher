@@ -2,16 +2,18 @@
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
+import math
 
 
 from visualization_msgs.msg import Marker, MarkerArray
 
 from turtle_brick.physics import  World
-from tf2_ros import TransformBroadcaster, TransformStamped
+from tf2_ros import TransformBroadcaster, TransformStamped, TransformException
 from turtle_brick_interfaces.srv import Place
 from turtle_brick_interfaces.srv import Drop
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
+
 
 import yaml
 import os
@@ -38,7 +40,8 @@ class Arena(Node):
             params = yaml.safe_load(file)
                
         
-        self.platform_height = params['platform_height']    
+        self.platform_height = params['platform_height'] + 0.2
+        self.platform_radius = params['platform_radius']
 
 
        
@@ -60,11 +63,10 @@ class Arena(Node):
         self.publish_arena()
         self.drop = False
         self.brick_visible = False
-        
-
-        
-        
-
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)    
+        self.base_link_x=None
+        self.base_link_y=None
 
     def publish_arena(self):
 
@@ -155,6 +157,30 @@ class Arena(Node):
         
         if self.drop:
             self.world.drop()
+
+        try:
+            t = self.tf_buffer.lookup_transform(
+                target_frame='odom',      
+                source_frame='base_link', 
+                time=rclpy.time.Time()
+            )
+            self.base_link_x = t.transform.translation.x
+            self.base_link_y = t.transform.translation.y
+            #self.get_logger().info(f"Link position: x={self.base_link_x}, y={self.base_link_y}")
+        except TransformException as ex:
+            self.get_logger().warn(f"Could not get transform: {ex}")
+
+        if self.base_link_x is not None and self.base_link_y is not None:
+            dist = math.sqrt((self.base_link_x - x)**2 + (self.base_link_y - y)**2)
+            if dist<=self.platform_radius and abs(self.platform_height - z) < 0.1:
+                self.drop = False
+                #z = self.platform_height       
+                self.world.brick = (x, y, z)
+                
+
+
+        
+
             
 
  
