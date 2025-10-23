@@ -6,12 +6,16 @@ from launch.substitutions import EqualsSubstitution
 import launch_ros
 import os
 from launch.conditions import IfCondition
+import yaml
 
 
 def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')
     xacroModelPath = os.path.join(pkgPath, 'urdf/turtle.urdf.xacro')
     rviz_config_file = os.path.join(pkgPath, 'rviz/turtle_robot.rviz')
+    #config_path = os.path.join(pkgPath, 'config/turtle_config.yaml')
+
+
 
     # Launch arguments
     use_jsp_arg = DeclareLaunchArgument(
@@ -59,13 +63,16 @@ def generate_launch_description():
         name='rviz2',
         output='screen',
         arguments=['-d', LaunchConfiguration('rviz_config')]
-    )
+      )   
+    
+
 
     return LaunchDescription([
-        use_jsp_arg,
-        rviz_config_arg,
+        use_jsp_arg,   
+        rviz_config_arg,      
         robot_state_publisher_node,
         joint_state_publisher_gui_node,
         joint_state_publisher_node,
         rviz_node,
+       
     ])

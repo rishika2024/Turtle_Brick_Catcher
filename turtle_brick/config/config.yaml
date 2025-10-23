@@ -1,19 +1,18 @@
 # Node-specific parameters
-turtle_robot:
-  ros__parameters:    
-    tolerance: 0.01
-    max_linear_speed: 2.5    
-    platform_length: 0.2
-    platform_radius: 0.6
-    cylinder_length: 0.8
-    cylinder_radius: 0.2
-    base_length: 0.6
-    base_height: 0.6
-    base_width: 0.6
-    stem_length: 0.3
-    stem_radius: 0.15
-    wheel_length: 0.2
-    wheel_radius: 0.5
+   
+tolerance: 0.01
+max_linear_speed: 2.5    
+platform_length: 0.2
+platform_radius: 0.6
+cylinder_length: 0.8
+cylinder_radius: 0.2
+base_length: 0.6
+base_height: 0.6
+base_width: 0.6
+stem_length: 0.3
+stem_radius: 0.15
+wheel_length: 0.2
+wheel_radius: 0.5
     
     
 arena:
