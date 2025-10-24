@@ -184,7 +184,9 @@ class Arena(Node):
             dist = math.sqrt((self.base_link_x - x)**2 + (self.base_link_y - y)**2)
             if dist<=self.platform_radius and abs(self.platform_height - z) < 0.1:
                 self.drop = False
-                #z = self.platform_height       
+                #z = self.platform_height      
+                x =  self.base_link_x 
+                y = self.base_link_y
                 self.world.brick = (x, y, z)
                 
 

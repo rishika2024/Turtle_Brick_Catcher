@@ -68,7 +68,7 @@ class Catcher(Node):
         self.unreachable_flag = False
         self.calculation_done = False
 
-
+        self.caught_brick = False
 
 
     def drop_callback(self, msg:Bool):
@@ -116,7 +116,12 @@ class Catcher(Node):
             self.calculation_done = True
     
         if self.drop_flag:
-            self.execute_movement(msg)
+            self.move_to_brick(msg)
+
+            if self.caught_brick:
+                self.move_to_center(msg)
+
+        
         
     def calculate_timing(self):
         """Calculate timing once when place flag is received"""
@@ -144,8 +149,8 @@ class Catcher(Node):
                 self.unreachable_flag = True
 
 
-    def execute_movement(self, msg):
-        """Execute the movement based on pre-calculated positions"""
+    def move_to_brick(self, msg):
+        
         if self.unreachable_flag:
             # Stay in current position if unreachable
             msg.pose.position.x = self.initial_base_x
@@ -153,7 +158,8 @@ class Catcher(Node):
         else: 
             # Go to brick's initial position when place was called
             msg.pose.position.x = self.initial_brick_x
-            msg.pose.position.y = self.initial_brick_y                      
+            msg.pose.position.y = self.initial_brick_y   
+            self.caught_brick = True                   
         
         self.robo_goal_pub.publish(msg)
 
@@ -174,6 +180,15 @@ class Catcher(Node):
         unreachable_text.color.a = 1.0           
         unreachable_text.lifetime = Duration(sec=3) 
         self.marker_text_pub.publish(unreachable_text)
+
+    def move_to_center(self, msg):
+        if self.caught_brick:
+            msg.pose.position.x = 5.444
+            msg.pose.position.y = 5.444
+        self.robo_goal_pub.publish(msg)
+
+
+
         
             
     
