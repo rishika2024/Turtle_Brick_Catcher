@@ -51,8 +51,8 @@ class Catcher(Node):
         self.last_time = self.get_clock().now()        
         self.timer_update = self.create_timer(1/250, self.update)
         self.robo_goal_pub= self.create_publisher(PoseStamped, 'goal_pose', qos_profile=qos_profile)
-        self.drop_flag_sub = self.create_subscriber(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
-        self.place_flag_sub = self.create_subscriber(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
+        self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
+        self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)    
         self.base_link_x=None

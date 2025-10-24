@@ -22,10 +22,19 @@ def generate_launch_description():
            PythonLaunchDescriptionSource(turtle_launch_file),
            launch_arguments={'use_jsp': 'none', 'rviz_config': 'false'}.items()
         )
+    
+    catcher_node = launch_ros.actions.Node(
+            package='turtle_brick',
+            executable='catcher',
+            name='catcher',   
+            output='screen' ,
+            arguments=['-d', rviz_config_file]         
+        )    
 
     return LaunchDescription([            
             
             arena_node,
-            turtle_include,           
+            turtle_include,    
+            catcher_node       
               
         ])
