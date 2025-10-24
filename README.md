@@ -1,7 +1,7 @@
 # homework-2-rishika2024
 
 ME495 Embedded Systems Homework 2
-Author: 'Rishika Bera'
+Author: Rishika Bera
 
 ${A brief overview of what the package does}
 
