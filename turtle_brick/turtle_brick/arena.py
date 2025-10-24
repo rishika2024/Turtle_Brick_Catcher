@@ -40,15 +40,14 @@ class Arena(Node):
             params = yaml.safe_load(file)
                
         
-        self.platform_height = params['platform_height'] + 0.2
+        self.platform_height = params['platform_height'] + 0.2 # offset for platform lenght
         self.platform_radius = params['platform_radius']
 
+        robot_params = params['arena']['ros__parameters']
+        self.max_linear_speed = robot_params['max_linear_speed']
+        self.tolerance = robot_params['tolerance']
 
-       
-       
-
-        # Callback group for mutually exclusive callbacks
-        self.cbgroup = MutuallyExclusiveCallbackGroup()
+        
         qos_profile = QoSProfile(depth=10)        
         self.last_time = self.get_clock().now()        
         self.timer_update = self.create_timer(1/250, self.update)

@@ -26,8 +26,8 @@ def generate_launch_description():
 
     rviz_config_arg = DeclareLaunchArgument(
         'rviz_config',
-        default_value=rviz_config_file,
-        description="Path to the RViz config file."
+        default_value='true',
+        description="Choose 'true' or 'false' depending on if you want rviz to be displayed"
     )
 
     # Robot description
@@ -62,7 +62,8 @@ def generate_launch_description():
         executable='rviz2',
         name='rviz2',
         output='screen',
-        arguments=['-d', LaunchConfiguration('rviz_config')]
+        arguments=['-d', rviz_config_file], 
+        condition = IfCondition(EqualsSubstitution(LaunchConfiguration('rviz_config'), 'true'))        
       )   
     
 

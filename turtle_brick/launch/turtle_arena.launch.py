@@ -1,5 +1,4 @@
 import launch
-from launch.substitutions import Command, LaunchConfiguration
 
 from launch import LaunchDescription
 import launch_ros
@@ -15,23 +14,18 @@ def generate_launch_description():
             package='turtle_brick',
             executable='arena',
             name='arena',   
-            output='screen'        
+            output='screen' ,
+            arguments=['-d', rviz_config_file]         
         )    
     
-    rviz_node = launch_ros.actions.Node(
-            package='rviz2',
-            executable='rviz2',
-            name='rviz2',
-            output='screen',
-            arguments=['-d', rviz_config_file]            
-        )
     turtle_include = launch.actions.IncludeLaunchDescription(
-           PythonLaunchDescriptionSource(turtle_launch_file)
+           PythonLaunchDescriptionSource(turtle_launch_file),
+           launch_arguments={'use_jsp': 'none', 'rviz_config': 'false'}.items()
         )
 
     return LaunchDescription([            
-            rviz_node,
+            
             arena_node,
-            turtle_include
+            turtle_include,           
               
         ])
