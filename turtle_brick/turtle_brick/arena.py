@@ -13,6 +13,7 @@ from turtle_brick_interfaces.srv import Place
 from turtle_brick_interfaces.srv import Drop
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
+from std_msgs.msg import Bool
 
 
 import yaml
@@ -44,8 +45,10 @@ class Arena(Node):
         self.platform_radius = params['platform_radius']
 
         robot_params = params['arena']['ros__parameters']
-        self.max_linear_speed = robot_params['max_linear_speed']
-        self.tolerance = robot_params['tolerance']
+        self.wall_lenght = robot_params['wall_lenght']
+        self.wall_thickness = robot_params['wall_thickness']
+        self.wall_height = robot_params['wall_height']
+        self.gravity = robot_params['gravity_accel']
 
         
         qos_profile = QoSProfile(depth=10)        
@@ -54,7 +57,10 @@ class Arena(Node):
         self.marker_wall_pub = self.create_publisher(MarkerArray, 'wall_marker_array', qos_profile)
         self.marker_brick_pub = self.create_publisher(Marker, 'brick_marker', qos_profile)
         self.origin_list = [[-0.125, 5.544445], [5.544445, -0.125], [5.544445, 11.21389], [11.21389, 5.544445]]  
-        self.scale_list =   [[0.25, 11.08889], [11.08889, 0.25], [11.08889, 0.25], [0.25, 11.08889]]     
+        self.scale_list =   [[self.wall_thickness, self.wall_lenght], 
+                             [self.wall_lenght, self.wall_thickness], 
+                             [self.wall_lenght, self.wall_thickness], 
+                             [self.wall_thickness, self.wall_lenght]]     
         self.world = None
         self.tf_broadcaster = TransformBroadcaster(self)
         self.srv_place = self.create_service(Place, 'place', self.place_brick) 
@@ -66,6 +72,8 @@ class Arena(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self)    
         self.base_link_x=None
         self.base_link_y=None
+        self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
+        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)
 
     def publish_arena(self):
 
@@ -87,7 +95,7 @@ class Arena(Node):
             wall.pose.orientation.w = 1.0
             wall.scale.x = self.scale_list[i][0]
             wall.scale.y = self.scale_list[i][1]
-            wall.scale.z = 1.0
+            wall.scale.z = self.wall_height
             wall.color.r = 0.0
             wall.color.g = 1.0
             wall.color.b = 0.0
@@ -98,8 +106,9 @@ class Arena(Node):
 
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
-        self.world = World(brick=(x,y,z), gravity=-9.81, radius=0.6, dt=0.1) 
+        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=0.6, dt=0.1) 
         self.brick_visible = True
+        self.place_pub.publish(Bool(data=self.brick_visible))
         self.get_logger().info(f'Bricke placed at x:{x}, y:{y}, z:{z}')         
          
         response.success = True
@@ -156,6 +165,7 @@ class Arena(Node):
         
         if self.drop:
             self.world.drop()
+            self.drop_pub.publish(Bool(data=self.drop))
 
         try:
             t = self.tf_buffer.lookup_transform(
