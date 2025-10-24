@@ -65,9 +65,9 @@ class TurtleRobot(Node):
         self.wheel = 0.0
         
 
-        #turtle state
+        """#turtle state
         self.cmd_vel_theta = 0.0
-        self.cmd_vel_dist = 0.0
+        self.cmd_vel_dist = 0.0"""
 
         #target
         self.target_x = None
@@ -83,7 +83,7 @@ class TurtleRobot(Node):
         self.platform_height = 2.9
 
         # Pose tracking
-        self.previous_pose = None
+        
         self.current_pose = None
 
       
@@ -111,15 +111,15 @@ class TurtleRobot(Node):
 
         """            
         
-        self.previous_pose = self.current_pose
+       
         self.current_pose = pose_msg  
 
-        if self.current_pose is None or self.previous_pose is None:   
+        if self.current_pose is None:
             return
 
-    def reach_target(self, target_x = 0.0, target_y = 0.0, current_x = 0.0, current_y = 0.0, current_theta = 0.0): 
+    """def reach_target(self, target_x = 0.0, target_y = 0.0, current_x = 0.0, current_y = 0.0, current_theta = 0.0): 
 
-        """
+    
         This function implements a p-control-algorithm to reach the target. 
 
         Args:
@@ -133,7 +133,7 @@ class TurtleRobot(Node):
         Returns:
         - True : if the target has been reached
         - False: if target is not reached
-        """    
+          
         msg = Twist()
         current_distance = math.dist([target_x, target_y], [current_x, current_y])     
         dx = target_x - current_x
@@ -158,7 +158,7 @@ class TurtleRobot(Node):
            
 
         self.cmd_vel_pub.publish(msg) 
-        return False   
+        return False   """
     
 
     def tilt_callback(self, msg: Tilt):
@@ -170,75 +170,86 @@ class TurtleRobot(Node):
     def goal_pose_callback(self, msg: PoseStamped):
         
         self.target_x = msg.pose.position.x
-        self.target_y = msg.pose.position.y
-
-        
+        self.target_y = msg.pose.position.y        
         self.goal_active = True
-        self.get_logger().info(f"New goal received: x={self.target_x}, y={self.target_y}")      
+        #self.get_logger().info(f"New goal received: x={self.target_x}, y={self.target_y}")  
+
+        self.current_velocity_x = 0.0
+        self.current_velocity_y = 0.0    
     
 
-
+    
     def update(self):
-
         self.platform = self.tilt_angle
-        
-
+        msg = Twist()
+    
         # update joint_state
-        now = self.get_clock().now()
-        dt = (now - self.last_time).nanoseconds * 1e-9
+        now = self.get_clock().now()        
         self.last_time = now
         
         self.joint_state.header.stamp = now.to_msg()
         self.joint_state.name = ['cylinder_to_platform', 'base_to_stem', 'stem_to_wheel']
         self.joint_state.position = [self.platform, self.stem, self.wheel]          
-
+    
         self.odom_trans.header.stamp = now.to_msg()
         self.odom.header.stamp = now.to_msg()
-
+    
         # send it to odom
         
-        
-        if self.current_pose is not None and self.previous_pose is not None:            
+        if self.current_pose is not None:            
             self.odom_trans.transform.translation.x = self.current_pose.x
             self.odom_trans.transform.translation.y = self.current_pose.y
-            self.odom_trans.transform.translation.z = self.z
-            self.odom_trans.transform.rotation = euler_to_quaternion(0, 0, self.current_pose.theta) # roll,pitch,yaw
-            
-    
+            self.odom_trans.transform.translation.z = self.base_height
+            self.odom_trans.transform.rotation = euler_to_quaternion(0, 0, self.current_pose.theta)
+        
             # send the joint state and transform
             self.joint_pub.publish(self.joint_state)
             self.broadcaster.sendTransform(self.odom_trans)
-
-        
+    
             self.odom.pose.pose.position.x = self.current_pose.x
             self.odom.pose.pose.position.y = self.current_pose.y
-            self.odom.pose.pose.position.z = self.z
-            self.odom.pose.pose.orientation = euler_to_quaternion(0, 0, 0)
+            self.odom.pose.pose.position.z = self.platform_height 
+            self.odom.pose.pose.orientation = euler_to_quaternion(0, 0, self.current_pose.theta)
             
             # Ignore covariance
             self.odom.pose.covariance = [0.0]*36
             self.odom.twist.covariance = [0.0]*36
            
-            # Directly copy cmd_vel
-            self.odom.twist.twist.linear.x = (self.current_pose.x - self.previous_pose.x)/dt
-            self.odom.twist.twist.linear.y = (self.current_pose.y - self.previous_pose.y)/dt
-            self.odom.twist.twist.angular.z = (self.current_pose.theta - self.previous_pose.theta)/dt
-            #self.stem = self.current_pose.theta
-            #self.wheel += self.cmd_vel_dist / self.wheel_radius
-            
-            
-            # Publish it
-            self.odom_pub.publish(self.odom)
-        
             # Move turtlesim:
             if self.goal_active and self.target_x is not None and self.target_y is not None:
-                goal_reached = self.reach_target(target_x = self.target_x, target_y = self.target_y, current_x = self.current_pose.x, current_y = self.current_pose.y, current_theta = self.current_pose.theta)
+                dx = self.target_x - self.current_pose.x
+                dy = self.target_y - self.current_pose.y
+                distance = math.hypot(dx, dy)
                 
-                if goal_reached:
-                    self.goal_active = False   
+                # Stop if close enough
+                if distance < 0.1:
+                    self.goal_active = False                                        
+                    msg.linear.x = 0.0
+                    msg.linear.y = 0.0                   
+                    
+                else:
+                    
+                    direction_x = dx / distance
+                    direction_y = dy / distance
+                    
+                    msg.linear.x = direction_x * self.max_linear_speed
+                    msg.linear.y = direction_y * self.max_linear_speed                  
+            
+            self.cmd_vel_pub.publish(msg)
+    
+            # Directly copy cmd_vel to odom 
+            self.odom.twist.twist.linear.x = msg.linear.x
+            self.odom.twist.twist.linear.y = msg.linear.y
+            self.odom.twist.twist.angular.z = msg.angular.z
+            
+            # Publish odom
+            self.odom_pub.publish(self.odom)
+               
         else:
-
             return 
+
+           
+        
 
 def euler_to_quaternion(roll, pitch, yaw):
     qx = sin(roll/2) * cos(pitch/2) * cos(yaw/2) - cos(roll/2) * sin(pitch/2) * sin(yaw/2)

@@ -177,7 +177,8 @@ class Arena(Node):
             self.base_link_y = t.transform.translation.y
             #self.get_logger().info(f"Link position: x={self.base_link_x}, y={self.base_link_y}")
         except TransformException as ex:
-            self.get_logger().warn(f"Could not get transform: {ex}")
+            #self.get_logger().warn(f"Could not get transform: {ex}")
+            pass
 
         if self.base_link_x is not None and self.base_link_y is not None:
             dist = math.sqrt((self.base_link_x - x)**2 + (self.base_link_y - y)**2)
