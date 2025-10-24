@@ -75,8 +75,10 @@ class Arena(Node):
         self.base_link_x=None
         self.base_link_y=None
         self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
-        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile) 
-        self.slide_sub = self.create_subscription(Bool, 'slide_flag', self.slide_callback, qos_profile=qos_profile)        
+        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)
+
+        self.slide_sub = self.create_subscription(Bool, 'slide_flag', self.slide_callback, qos_profile=qos_profile)  
+              
         self.slide_flag = False
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
         self.tilt_flag = False
@@ -84,6 +86,9 @@ class Arena(Node):
 
         self.slide_complete_pub = self.create_publisher(Bool, 'slide_complete', qos_profile=qos_profile)
         self.slide_complete_flag = False
+
+        """self.brick_on_platform_pub = self.create_publisher(Bool, 'brick_on_platform', qos_profile=qos_profile)
+        self.brick_on_platform = False"""
 
 
     def publish_arena(self):
@@ -236,6 +241,8 @@ class Arena(Node):
                 x =  self.base_link_x 
                 y = self.base_link_y
                 self.world.brick = (x, y, z) 
+                """self.brick_on_platform = True
+                self.brick_on_platform_pub.publish(Bool(data=True))"""
             
             if self.slide_flag:
                 if dist>=self.platform_radius and z < 0.05:

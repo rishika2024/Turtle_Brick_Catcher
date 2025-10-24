@@ -40,7 +40,7 @@ class Catcher(Node):
         
         self.platform_height = params['platform_height'] + 0.2 # offset for platform lenght
         self.platform_radius = params['platform_radius']
-        self.tilt = params['tilt_angle']
+        self.platform_angle = params['tilt_angle']
 
 
         robot_params = params['turtle_robot']['ros__parameters']
@@ -56,9 +56,13 @@ class Catcher(Node):
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
         self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
         
-        self.slide_flag = False
+        
         self.marker_text_pub = self.create_publisher(Marker, 'text_marker', qos_profile)        
         self.tilt_pub = self.create_publisher(Tilt, 'tilt', qos_profile)  
+
+        self.slide_pub = self.create_publisher(Bool, 'slide', qos_profile)  
+
+
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)    
         self.base_link_x=None
@@ -101,9 +105,9 @@ class Catcher(Node):
         self.centre_x = 5.4445
         self.centre_y = 5.4445
 
-        self.slide_flag_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)
+       # self.slide_flag_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)
 
-        self.slide_complete_sub = self.create_subscription(Bool, 'slide_complete', self.slide_complete_callback, qos_profile=qos_profile)
+        #self.slide_complete_sub = self.create_subscription(Bool, 'slide_complete', self.slide_complete_callback, qos_profile=qos_profile)
 
          
             
@@ -112,8 +116,9 @@ class Catcher(Node):
         
         msg = PoseStamped()
         tilt_msg = Tilt()
-        slide_msg = Bool()
-
+        slide_msg = Bool()        
+        
+        
         msg.header.frame_id = "odom"
         msg.header.stamp = self.get_clock().now().to_msg()
 
@@ -156,11 +161,15 @@ class Catcher(Node):
             return
         
         if self.brick_state == "IDLE" and self.robo_state == "CENTRE":
+            self.robo_state = "TILTING"
             self.tilt_platform(tilt_msg)
+            #self.get_logger().info(f"T {tilt_msg}.")
+            
             return
         
         if self.brick_state == "IDLE" and self.robo_state == "TILTING":
             self.slide_brick(slide_msg)
+            self.get_logger().info(f"T {slide_msg}.")
             if self.brick_state == "SLIDE":
                 self.brick_state = "COMPLETE"
             return
@@ -261,13 +270,14 @@ class Catcher(Node):
         self.robo_goal_pub.publish(msg)
         self.robo_state = "MOVING_TO_CENTRE"
 
-        if abs(self.brick_x - self.centre_x) < 0.1 and abs(self.brick_y - self.centre_y) < 0.1:
-            self.robo_state = "CENTRE"        
+        if self.base_link_x is not None and self.base_link_y is not None:
+            if math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2) < 0.2:
+                self.robo_state = "CENTRE"        
 
     def tilt_platform(self, tilt_msg:Tilt):
-        if self.robo_state == "CENTRE":
-            self.robo_state = "TILTING"
-            tilt_msg.tilt_angle = self.tilt                  
+        self.robo_state = "TILTING"
+        tilt_msg.tilt_angle = self.platform_angle
+        self.get_logger().info(f"T {tilt_msg}.")                 
         self.tilt_pub.publish(tilt_msg)  
 
         
@@ -275,8 +285,8 @@ class Catcher(Node):
         if self.robo_state == "TILTING" :           
             self.brick_state = "SLIDE" 
             if self.brick_state == "SLIDE":
-                slide_msg = True
-        self.tilt_pub.publish(slide_msg)     
+                slide_msg.data = True        
+        self.slide_pub.publish(slide_msg)     
 
     def drop_callback(self, msg:Bool):
         if msg.data:
