@@ -76,7 +76,7 @@ class Arena(Node):
         self.base_link_y=None
         self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
         self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile) 
-        self.place_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)        
+        self.slide_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)        
         self.slide = False
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
         self.tilt_flag = False
