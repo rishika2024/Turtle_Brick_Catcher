@@ -78,6 +78,7 @@ class Catcher(Node):
     def place_callback(self, msg:Bool):
         if msg.data:
             self.place_flag = True
+            self.calculation_done = False 
 
     def update(self):
         msg = PoseStamped()
@@ -109,6 +110,14 @@ class Catcher(Node):
             #self.get_logger().warn(f"Could not get base transform: {ex}")
             return
         
+
+        if self.place_flag and not self.calculation_done:
+            self.calculate_timing()
+            self.calculation_done = True
+    
+        if self.drop_flag:
+            self.execute_movement(msg)
+        
     def calculate_timing(self):
         """Calculate timing once when place flag is received"""
         if (self.brick_x is not None and self.brick_y is not None and 
@@ -128,7 +137,7 @@ class Catcher(Node):
                                (self.initial_brick_x - self.initial_base_x)**2)
             self.time_robot = distance / self.max_linear_speed
             
-            self.get_logger().warn(f"Initial calculation - robot time = {self.time_robot:.2f}, brick time = {self.time_brick:.2f}")
+            self.get_logger().info(f"Initial calculation - robot time = {self.time_robot:.2f}, brick time = {self.time_brick:.2f}")
             
             if self.time_robot > self.time_brick:
                 self.show_unreachable_message()
@@ -167,79 +176,7 @@ class Catcher(Node):
         self.marker_text_pub.publish(unreachable_text)
         
             
-    """if self.place_flag and not self.unreachable_flag and not self.drop_flag:
-            # Calculate times only once when place_flag first becomes true
-            if (self.brick_x is not None and self.brick_y is not None and 
-                self.brick_z is not None and self.base_link_x is not None and 
-                self.base_link_y is not None):
-                
-                brick_pos_x = float(self.brick_x)
-                brick_pos_y = float(self.brick_y)
-                brick_pos_z = float(self.brick_z)
-                base_pose_x = float(self.base_link_x)
-                base_pose_y = float(self.base_link_y)
     
-                # Store initial positions for calculation
-                self.initial_brick_z = brick_pos_z
-                self.initial_brick_x = brick_pos_x  
-                self.initial_brick_y = brick_pos_y
-                self.initial_base_x = base_pose_x
-                self.initial_base_y = base_pose_y
-
-                self.time_brick = math.sqrt(abs(2*(brick_pos_z - self.platform_height)/self.gravity))
-                self.time_robot = (math.sqrt((brick_pos_y-base_pose_y)**2 + (brick_pos_x-base_pose_x)**2))/self.max_linear_speed
-                self.get_logger().warn(f"robot time =  {self.time_robot}, brick time = {self.time_brick}")
-
-        
-
-        if self.place_flag:
-            if self.brick_x is not None and self.brick_y is not None and self.brick_z is not None and self.base_link_x is not None and self.base_link_y is not None:
-                brick_pos_x = float(self.brick_x)
-                brick_pos_y = float(self.brick_y)
-                brick_pos_z = float(self.brick_z)
-                base_pose_x = float(self.base_link_x)
-                base_pose_y = float(self.base_link_y)
-
-                time_brick = math.sqrt(abs(2*(brick_pos_z - self.platform_height)/self.gravity))
-                time_robot = (math.sqrt((brick_pos_y-base_pose_y)**2 + (brick_pos_x-base_pose_x)**2))/self.max_linear_speed
-                self.get_logger().warn(f"robot time =  {time_robot}, brick time = {time_brick}")
-                if time_robot > time_brick:
-
-                    unreachable_text = Marker()
-                    
-                    unreachable_text.header.frame_id = "world"
-                    unreachable_text.header.stamp = self.get_clock().now().to_msg()
-                    unreachable_text.ns = "text_flag"
-                    unreachable_text.id = 10
-                    unreachable_text.type = Marker.TEXT_VIEW_FACING
-                    unreachable_text.text = "Unreachable"
-                    unreachable_text.action = Marker.ADD
-                    
-                    unreachable_text.scale.z = 1.0
-                    unreachable_text.color.r = 0.0
-                    unreachable_text.color.g = 0.0
-                    unreachable_text.color.b = 0.0
-                    unreachable_text.color.a = 0.9           
-                    unreachable_text.lifetime = Duration(sec=3) 
-                    self.marker_text_pub.publish(unreachable_text)  
-                    self.unreachable_flag = True
-                    self.place_flag = False
-                    self.drop_flag = False  
-
-                    return 
-
-                elif self.drop_flag:
-                    if self.unreachable_flag:
-                        msg.pose.position.x = self.base_link_x
-                        msg.pose.position.y = self.base_link_y
-                    else: 
-                        msg.pose.position.x = self.brick_x
-                        msg.pose.position.y = self.brick_y                      
-                    
-                    self.robo_goal_pub.publish(msg)
-
-
-"""
 def main(args=None):
     rclpy.init(args=args)            
     node = Catcher()                    
