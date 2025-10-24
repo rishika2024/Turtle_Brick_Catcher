@@ -3,6 +3,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
 import math
+import numpy as np
 
 
 from visualization_msgs.msg import Marker, MarkerArray
@@ -23,6 +24,7 @@ from ament_index_python.packages import get_package_share_directory
 
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from builtin_interfaces.msg import Duration
+from turtle_brick_interfaces.msg import Tilt
 
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
 #ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 5.0, y: 5.0, z: 5.0}}"
@@ -73,7 +75,13 @@ class Arena(Node):
         self.base_link_x=None
         self.base_link_y=None
         self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
-        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)
+        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile) 
+        self.place_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)        
+        self.slide = False
+        self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
+        self.tilt_flag = False
+        self.forward_vector = np.array([1.0, 0.0, 0.0]) 
+
 
     def publish_arena(self):
 
@@ -106,10 +114,10 @@ class Arena(Node):
 
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
-        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=0.6, dt=0.1) 
+        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=0.6, dt=0.1, forward_vector=self.forward_vector) 
         self.brick_visible = True
         self.place_pub.publish(Bool(data=self.brick_visible))
-        self.get_logger().info(f'Bricke placed at x:{x}, y:{y}, z:{z}')         
+        self.get_logger().info(f'Brick placed at x:{x}, y:{y}, z:{z}')         
          
         response.success = True
         return response
@@ -121,8 +129,14 @@ class Arena(Node):
         else:
             self.drop = True
             response.success = True
-            return response
- 
+            return response     
+
+    def tilt_callback(self, msg:Tilt):
+        if abs(msg.tilt_angle) > 0.5:
+            self.tilt_flag = True       
+            
+                
+    
     def update(self):
         self.publish_arena() 
         if self.world == None:
@@ -167,6 +181,13 @@ class Arena(Node):
             self.world.drop()
             self.drop_pub.publish(Bool(data=self.drop))
 
+        if self.tilt_flag:
+            self.world.slide()  
+            self.slide_pub.publish(Bool(data=self.slide))
+            
+
+            
+
         try:
             t = self.tf_buffer.lookup_transform(
                 target_frame='odom',      
@@ -180,6 +201,23 @@ class Arena(Node):
             #self.get_logger().warn(f"Could not get transform: {ex}")
             pass
 
+        try:
+            platform_transform = self.tf_buffer.lookup_transform(
+                target_frame='world',      
+                source_frame='platform_link', 
+                time=rclpy.time.Time()
+            )
+            self.platform_qx = platform_transform.transform.rotation.x
+            self.platform_qy = platform_transform.transform.rotation.y
+            self.platform_qz = platform_transform.transform.rotation.z
+            self.platform_qw = platform_transform.transform.rotation.w 
+            self.forward_vector = forward_vector(self.platform_qx, self.platform_qy, self.platform_qz, self.platform_qw)
+
+                          
+        except TransformException as ex:
+            #self.get_logger().warn(f"Could not get brick transform: {ex}")
+            return
+
         if self.base_link_x is not None and self.base_link_y is not None:
             dist = math.sqrt((self.base_link_x - x)**2 + (self.base_link_y - y)**2)
             if dist<=self.platform_radius and abs(self.platform_height - z) < 0.1:
@@ -187,13 +225,25 @@ class Arena(Node):
                 #z = self.platform_height      
                 x =  self.base_link_x 
                 y = self.base_link_y
-                self.world.brick = (x, y, z)
-                
+                self.world.brick = (x, y, z) 
+
+           
 
 
         
 
-            
+def quaternion_to_matrix(qx, qy, qz, qw):
+    # Converts quaternion to 3x3 rotation matrix
+    return np.array([
+        [1 - 2*(qy**2 + qz**2), 2*(qx*qy - qz*qw),     2*(qx*qz + qy*qw)],
+        [2*(qx*qy + qz*qw),     1 - 2*(qx**2 + qz**2), 2*(qy*qz - qx*qw)],
+        [2*(qx*qz - qy*qw),     2*(qy*qz + qx*qw),     1 - 2*(qx**2 + qy**2)]
+    ])   
+
+def forward_vector(qx, qy, qz, qw):
+    R = quaternion_to_matrix(qx, qy, qz, qw)
+    forward_vector = R @ np.array([1, 0, 0])
+    return forward_vector           
 
  
 def main(args=None):

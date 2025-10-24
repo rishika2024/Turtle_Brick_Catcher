@@ -1,6 +1,7 @@
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
+import numpy as np
 
 from geometry_msgs.msg import PoseStamped
 from builtin_interfaces.msg import Duration
@@ -17,7 +18,7 @@ from ament_index_python.packages import get_package_share_directory
 from std_msgs.msg import Bool
 import math
 from visualization_msgs.msg import Marker
-
+from turtle_brick_interfaces.msg import Tilt
 
 
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
@@ -53,7 +54,9 @@ class Catcher(Node):
         self.robo_goal_pub= self.create_publisher(PoseStamped, 'goal_pose', qos_profile=qos_profile)
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
         self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
-        self.marker_text_pub = self.create_publisher(Marker, 'text_marker', qos_profile)
+        self.slide_flag_sub = self.create_subscription(Bool, 'slide_flag', self.slide_callback, qos_profile=qos_profile)
+        self.marker_text_pub = self.create_publisher(Marker, 'text_marker', qos_profile)        
+        self.tilt_pub = self.create_publisher(Tilt, 'tilt', qos_profile)  
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)    
         self.base_link_x=None
@@ -70,7 +73,25 @@ class Catcher(Node):
 
         self.caught_brick = False
 
+        self.tilt = 0.5236
+        self.tilt_flag = False
+        self.slide_flag = False
 
+        self.platform_x = None
+        self.platform_y = None
+
+        self.reached_center_flag = False
+
+        self.initial_brick_x = None
+        self.initial_brick_y = None
+        self.initial_brick_z = None
+        self.initial_base_x = None
+        self.initial_base_y = None
+        self.time_brick = None
+        self.time_robot = None
+           
+    
+    
     def drop_callback(self, msg:Bool):
         if msg.data:
             self.drop_flag = True
@@ -80,8 +101,17 @@ class Catcher(Node):
             self.place_flag = True
             self.calculation_done = False 
 
+    def slide_callback(self, msg:Bool):
+        if msg.data:
+            self.slide_flag = True
+            self.tilt_flag = False 
+            self.tilt = 0.0
+
     def update(self):
+        
         msg = PoseStamped()
+        tilt_msg = Tilt()
+
         msg.header.frame_id = "odom"
         msg.header.stamp = self.get_clock().now().to_msg()
 
@@ -109,8 +139,7 @@ class Catcher(Node):
         except TransformException as ex:
             #self.get_logger().warn(f"Could not get base transform: {ex}")
             return
-        
-
+       
         if self.place_flag and not self.calculation_done:
             self.calculate_timing()
             self.calculation_done = True
@@ -120,6 +149,13 @@ class Catcher(Node):
 
             if self.caught_brick:
                 self.move_to_center(msg)
+
+                if self.reached_center_flag:
+                    self.tilt_platform(tilt_msg)
+
+                    if self.slide_flag:
+                        self.tilt_platform(tilt_msg)
+            
 
         
         
@@ -150,19 +186,25 @@ class Catcher(Node):
 
 
     def move_to_brick(self, msg):
-        
-        if self.unreachable_flag:
-            # Stay in current position if unreachable
-            msg.pose.position.x = self.initial_base_x
-            msg.pose.position.y = self.initial_base_y
-        else: 
-            # Go to brick's initial position when place was called
-            msg.pose.position.x = self.initial_brick_x
-            msg.pose.position.y = self.initial_brick_y   
-            self.caught_brick = True                   
-        
-        self.robo_goal_pub.publish(msg)
 
+        if (self.initial_base_x is not None and self.initial_brick_y is not None and 
+            self.initial_base_y is not None and self.initial_brick_y is not None):
+            
+        
+            if self.unreachable_flag:
+                msg.pose.position.x = self.initial_base_x 
+                msg.pose.position.y = self.initial_base_y            
+                return
+            else: 
+                # Go to brick's initial position when place was called
+                msg.pose.position.x = self.initial_brick_x
+                msg.pose.position.y = self.initial_brick_y 
+                distance = math.sqrt((self.initial_base_x - self.initial_brick_x)**2 + 
+                                       (self.initial_base_y - self.initial_brick_y)**2)
+                if distance < 0.1:  # 10cm tolerance
+                    self.caught_brick = True          
+        
+            self.robo_goal_pub.publish(msg)    
 
     def show_unreachable_message(self):
         unreachable_text = Marker()
@@ -181,15 +223,38 @@ class Catcher(Node):
         unreachable_text.lifetime = Duration(sec=3) 
         self.marker_text_pub.publish(unreachable_text)
 
-    def move_to_center(self, msg):
+    def move_to_center(self, msg):   
         if self.caught_brick:
             msg.pose.position.x = 5.444
             msg.pose.position.y = 5.444
+            self.reached_center_flag = True
+            self.tilt_flag = True       
         self.robo_goal_pub.publish(msg)
 
+    def tilt_platform(self, tilt_msg):
+        if self.tilt_flag:
+            tilt_msg.tilt_angle = self.tilt
+            self.tilt_pub.publish(tilt_msg)
+        else:
+            self.tilt = 0.0
+            tilt_msg.tilt_angle = self.tilt
+            self.tilt_pub.publish(tilt_msg)
 
+    
 
-        
+            
+"""def quaternion_to_matrix(qx, qy, qz, qw):
+    # Converts quaternion to 3x3 rotation matrix
+    return np.array([
+        [1 - 2*(qy**2 + qz**2), 2*(qx*qy - qz*qw),     2*(qx*qz + qy*qw)],
+        [2*(qx*qy + qz*qw),     1 - 2*(qx**2 + qz**2), 2*(qy*qz - qx*qw)],
+        [2*(qx*qz - qy*qw),     2*(qy*qz + qx*qw),     1 - 2*(qx**2 + qy**2)]
+    ])   
+
+def forward_vector(qx, qy, qz, qw):
+    R = quaternion_to_matrix(qx, qy, qz, qw)
+    forward_vector = R @ np.array([1, 0, 0])
+    return forward_vector"""
             
     
 def main(args=None):

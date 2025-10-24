@@ -53,7 +53,7 @@ class TurtleRobot(Node):
         self.cmd_vel_pub = self.create_publisher(Twist, '/turtle1/cmd_vel', qos_profile)
         self.pose_sub = self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, qos_profile) 
         self.goal_sub = self.create_subscription(PoseStamped, 'goal_pose', self.goal_pose_callback, qos_profile)    
-        self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile) 
+        self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile)         
         
         #self.client = self.create_client(Empty, 'reset', callback_group=self.cbgroup)
         self.odom_pub = self.create_publisher(Odometry, 'odom', qos_profile)
@@ -95,7 +95,7 @@ class TurtleRobot(Node):
 
         self.odom = Odometry()        
         self.odom.header.frame_id = "odom"
-        self.odom.child_frame_id = "base_link"
+        self.odom.child_frame_id = "base_link"     
 
       
 
@@ -103,66 +103,20 @@ class TurtleRobot(Node):
     
         
     def pose_callback(self, pose_msg ):
-        
 
         """
         The pose function keeps track of the current pose and the previous pose
         It also calculates the actual distance traversed
 
-        """            
-        
-       
+        """       
         self.current_pose = pose_msg  
 
         if self.current_pose is None:
             return
-
-    """def reach_target(self, target_x = 0.0, target_y = 0.0, current_x = 0.0, current_y = 0.0, current_theta = 0.0): 
-
-    
-        This function implements a p-control-algorithm to reach the target. 
-
-        Args:
-        - target_x (float) : the x coordinate of the target position
-        - target_y (float) : the y coordinate of the target position
-        - current_x (float) : the x coordinate of the current position
-        - current_y (float) : the y coordinate of the current position
-        - theta (float) : current orientation of the turtle with respect to its x-axis         
-
-
-        Returns:
-        - True : if the target has been reached
-        - False: if target is not reached
-          
-        msg = Twist()
-        current_distance = math.dist([target_x, target_y], [current_x, current_y])     
-        dx = target_x - current_x
-        dy = target_y - current_y
-        theta_wrt_target = math.atan2(dy, dx)
-        theta_error = theta_wrt_target - current_theta
-        theta_error = math.atan2(math.sin(theta_error), math.cos(theta_error))
-
-        if current_distance < self.tolerance:
-            return True
-
-        if abs(theta_error) > 0.01:
-            self.cmd_vel_theta = theta_error * 3
-            msg.angular.z = self.cmd_vel_theta
-            msg.linear.x = 0.0            
-            
-        else: 
-            self.cmd_vel_dist = current_distance * 2
-            msg.angular.z = 0.0
-            msg.linear.x = min(self.cmd_vel_dist, self.max_linear_speed)
-            
-           
-
-        self.cmd_vel_pub.publish(msg) 
-        return False   """
     
 
     def tilt_callback(self, msg: Tilt):
-        self.get_logger().info(f'Given Tilt Angle: {msg.tilt_angle}')
+        #self.get_logger().info(f'Given Tilt Angle: {msg.tilt_angle}')
         self.tilt_angle = msg.tilt_angle
         return 
 
@@ -175,7 +129,9 @@ class TurtleRobot(Node):
         #self.get_logger().info(f"New goal received: x={self.target_x}, y={self.target_y}")  
 
         self.current_velocity_x = 0.0
-        self.current_velocity_y = 0.0    
+        self.current_velocity_y = 0.0  
+        
+          
     
 
     

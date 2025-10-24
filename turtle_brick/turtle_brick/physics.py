@@ -2,7 +2,7 @@
 
 class World:
 
-    def __init__(self, brick, gravity, radius, dt):
+    def __init__(self, brick, gravity, radius, dt, forward_vector):
         """
         Initialize the world.
 
@@ -11,6 +11,8 @@ class World:
         gravity - the acceleration due to gravity in m/s^2
         radius - the radius of the platform
         dt - timestep in seconds of the physics simulation
+        forward_vector - the robot forward direction
+
         """
 
         self.brick = brick       
@@ -18,6 +20,8 @@ class World:
         self.radius = radius
         self.dt = dt
         self.vel_z = 0.0
+        self.forward_vector = forward_vector
+        
      
 
     
@@ -57,4 +61,26 @@ class World:
 
         self.brick = (x,y,z)
 
+    def slide(self):
+       """
+       Slide the brick along the platform radius
+       """
+
+       x,y,z = self.brick
+       self.vel_z+=self.gravity*self.dt*0.3
+       x += self.forward_vector[0] * self.vel_z*self.dt
+       y += self.forward_vector[1] * self.vel_z*self.dt
+       z +=  self.vel_z*self.dt
+       
+
+       if x>= self.radius or y>=self.radius:
+           z += 0.5*self.gravity*self.dt**2        
+           self.vel_z+=self.gravity*self.dt
    
+           if z<=0.0:
+               z = 0.0
+               self.vel_z = 0.0
+              
+       self.brick = (x,y,z)
+       
+    
