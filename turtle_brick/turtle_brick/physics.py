@@ -68,8 +68,8 @@ class World:
 
        x,y,z = self.brick
        self.vel_z+=self.gravity*self.dt*0.3
-       x += self.forward_vector[0] * self.vel_z*self.dt
-       y += self.forward_vector[1] * self.vel_z*self.dt
+       x += self.forward_vector[0] * abs(self.vel_z)*self.dt
+       y += self.forward_vector[1] * abs(self.vel_z)*self.dt
        z +=  self.vel_z*self.dt
        
 

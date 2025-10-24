@@ -1,6 +1,6 @@
 # Node-specific parameters   
 
-
+tilt_angle: 1.0472
 wheel_radius: 0.5
 platform_height: 2.6
 platform_radius: 0.6

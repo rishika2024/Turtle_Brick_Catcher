@@ -76,11 +76,14 @@ class Arena(Node):
         self.base_link_y=None
         self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
         self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile) 
-        self.slide_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)        
-        self.slide = False
+        self.slide_sub = self.create_subscription(Bool, 'slide_flag', self.slide_callback, qos_profile=qos_profile)        
+        self.slide_flag = False
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
         self.tilt_flag = False
-        self.forward_vector = np.array([1.0, 0.0, 0.0]) 
+        self.forward_vector = np.array([0.0, 0.0, 1.0]) 
+
+        self.slide_complete_pub = self.create_publisher(Bool, 'slide_complete', qos_profile=qos_profile)
+        self.slide_complete_flag = False
 
 
     def publish_arena(self):
@@ -132,8 +135,15 @@ class Arena(Node):
             return response     
 
     def tilt_callback(self, msg:Tilt):
-        if abs(msg.tilt_angle) > 0.5:
+        if abs(msg.tilt_angle) > 0.4:
             self.tilt_flag = True       
+
+    def slide_callback(self, msg:Bool):
+        if msg.data:
+            self.slide_flag = True
+
+    
+
             
                 
     
@@ -181,11 +191,8 @@ class Arena(Node):
             self.world.drop()
             self.drop_pub.publish(Bool(data=self.drop))
 
-        if self.tilt_flag:
-            self.world.slide()  
-            self.slide_pub.publish(Bool(data=self.slide))
-            
-
+        if self.tilt_flag and self.slide_flag:            
+            self.world.slide()         
             
 
         try:
@@ -212,6 +219,9 @@ class Arena(Node):
             self.platform_qz = platform_transform.transform.rotation.z
             self.platform_qw = platform_transform.transform.rotation.w 
             self.forward_vector = forward_vector(self.platform_qx, self.platform_qy, self.platform_qz, self.platform_qw)
+            self.forward_vector = self.forward_vector / np.linalg.norm(self.forward_vector)
+            if self.world is not None:
+                self.world.forward_vector = self.forward_vector
 
                           
         except TransformException as ex:
@@ -226,6 +236,13 @@ class Arena(Node):
                 x =  self.base_link_x 
                 y = self.base_link_y
                 self.world.brick = (x, y, z) 
+            
+            if self.slide_flag:
+                if dist>=self.platform_radius and z < 0.05:
+                    self.slide_complete_flag = True
+                    self.slide_complete_pub.publish(Bool(data=True))
+                    self.slide_flag = False
+                    self.tilt_flag = False
 
            
 
