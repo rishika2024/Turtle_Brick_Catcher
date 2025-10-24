@@ -89,6 +89,8 @@ class Catcher(Node):
         self.initial_base_y = None
         self.time_brick = None
         self.time_robot = None
+        self.centre_x = 5.4445
+        self.centre_y = 5.4445
            
     
     
@@ -143,18 +145,26 @@ class Catcher(Node):
         if self.place_flag and not self.calculation_done:
             self.calculate_timing()
             self.calculation_done = True
+            return
     
-        if self.drop_flag:
+        if self.drop_flag and not self.caught_brick:
             self.move_to_brick(msg)
+            self.caught_brick =True
+            return
 
-            if self.caught_brick:
-                self.move_to_center(msg)
+        if self.caught_brick and not self.reached_center_flag:
+            self.move_to_center(msg)
+            self.reached_center_flag =True
+            self.get_logger().info(f"reached vcenter")
+            return
 
-                if self.reached_center_flag:
-                    self.tilt_platform(tilt_msg)
+        if self.reached_center_flag and not self.tilt_flag:
+            self.tilt_platform(tilt_msg)
+            return
 
-                    if self.slide_flag:
-                        self.tilt_platform(tilt_msg)
+        if self.tilt_flag and not self.slide_flag:
+            self.tilt_platform(tilt_msg)
+            return
             
 
         
@@ -185,7 +195,7 @@ class Catcher(Node):
                 self.unreachable_flag = True
 
 
-    def move_to_brick(self, msg):
+    def move_to_brick(self, msg:PoseStamped):
 
         if (self.initial_base_x is not None and self.initial_brick_y is not None and 
             self.initial_base_y is not None and self.initial_brick_y is not None):
@@ -199,12 +209,30 @@ class Catcher(Node):
                 # Go to brick's initial position when place was called
                 msg.pose.position.x = self.initial_brick_x
                 msg.pose.position.y = self.initial_brick_y 
-                distance = math.sqrt((self.initial_base_x - self.initial_brick_x)**2 + 
-                                       (self.initial_base_y - self.initial_brick_y)**2)
-                if distance < 0.1:  # 10cm tolerance
-                    self.caught_brick = True          
-        
-            self.robo_goal_pub.publish(msg)    
+                
+
+                    
+
+            self.robo_goal_pub.publish(msg)  
+
+    def move_to_center(self, msg:PoseStamped):   
+        if self.caught_brick:
+            msg.pose.position.x = self.centre_x
+            msg.pose.position.y = self.centre_y                 
+        self.robo_goal_pub.publish(msg)
+
+        if abs(self.brick_x - self.centre_x) < 0.1 and abs(self.brick_y - self.centre_y) < 0.1:
+            self.reached_center_flag = True
+            self.tilt_flag = True
+        self.get_logger().info(f"Moving to center: brick=({self.brick_x:.2f},{self.brick_y:.2f}) target=({self.centre_x:.2f},{self.centre_y:.2f})")
+
+
+    def tilt_platform(self, tilt_msg:Tilt):
+        if self.tilt_flag:
+            tilt_msg.tilt_angle = self.tilt   
+        else: 
+            self.tilt = 0.0            
+        self.tilt_pub.publish(tilt_msg)  
 
     def show_unreachable_message(self):
         unreachable_text = Marker()
@@ -223,39 +251,8 @@ class Catcher(Node):
         unreachable_text.lifetime = Duration(sec=3) 
         self.marker_text_pub.publish(unreachable_text)
 
-    def move_to_center(self, msg):   
-        if self.caught_brick:
-            msg.pose.position.x = 5.444
-            msg.pose.position.y = 5.444
-            self.reached_center_flag = True
-            self.tilt_flag = True       
-        self.robo_goal_pub.publish(msg)
 
-    def tilt_platform(self, tilt_msg):
-        if self.tilt_flag:
-            tilt_msg.tilt_angle = self.tilt
-            self.tilt_pub.publish(tilt_msg)
-        else:
-            self.tilt = 0.0
-            tilt_msg.tilt_angle = self.tilt
-            self.tilt_pub.publish(tilt_msg)
 
-    
-
-            
-"""def quaternion_to_matrix(qx, qy, qz, qw):
-    # Converts quaternion to 3x3 rotation matrix
-    return np.array([
-        [1 - 2*(qy**2 + qz**2), 2*(qx*qy - qz*qw),     2*(qx*qz + qy*qw)],
-        [2*(qx*qy + qz*qw),     1 - 2*(qx**2 + qz**2), 2*(qy*qz - qx*qw)],
-        [2*(qx*qz - qy*qw),     2*(qy*qz + qx*qw),     1 - 2*(qx**2 + qy**2)]
-    ])   
-
-def forward_vector(qx, qy, qz, qw):
-    R = quaternion_to_matrix(qx, qy, qz, qw)
-    forward_vector = R @ np.array([1, 0, 0])
-    return forward_vector"""
-            
     
 def main(args=None):
     rclpy.init(args=args)            
