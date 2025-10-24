@@ -149,16 +149,16 @@ class Catcher(Node):
     
         if self.drop_flag and not self.caught_brick:
             self.move_to_brick(msg)
-            self.caught_brick =True
+            
             return
 
         if self.caught_brick and not self.reached_center_flag:
-            self.move_to_center(msg)
-            self.reached_center_flag =True
-            self.get_logger().info(f"reached vcenter")
+            self.move_to_center(msg)            
+            self.get_logger().info(f"reached center")            
             return
 
         if self.reached_center_flag and not self.tilt_flag:
+            self.tilt_flag = True
             self.tilt_platform(tilt_msg)
             return
 
@@ -209,6 +209,7 @@ class Catcher(Node):
                 # Go to brick's initial position when place was called
                 msg.pose.position.x = self.initial_brick_x
                 msg.pose.position.y = self.initial_brick_y 
+                self.caught_brick =True
                 
 
                     
