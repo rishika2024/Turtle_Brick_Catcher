@@ -172,7 +172,7 @@ class TurtleRobot(Node):
             # send the joint state and transform
             self.joint_pub.publish(self.joint_state)
             self.broadcaster.sendTransform(self.odom_trans)
-            #self.broadcaster.sendTransform(self.platform_trans)
+            self.broadcaster.sendTransform(self.platform_trans)
     
             self.odom.pose.pose.position.x = self.current_pose.x
             self.odom.pose.pose.position.y = self.current_pose.y
