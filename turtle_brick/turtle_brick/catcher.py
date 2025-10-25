@@ -58,7 +58,8 @@ class Catcher(Node):
         self.robo_goal_pub= self.create_publisher(PoseStamped, 'goal_pose', qos_profile=qos_profile)
         self.marker_text_pub = self.create_publisher(Marker, 'text_marker', qos_profile) 
         self.slide_pub = self.create_publisher(Bool, 'slide', qos_profile) 
-        self.tilt_pub = self.create_publisher(Tilt, 'tilt', qos_profile)   
+        self.tilt_pub = self.create_publisher(Tilt, 'tilt', qos_profile) 
+        self.unreachable_pub = self.create_publisher(Bool, 'unreachable', qos_profile)   
 
         #subscriber
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
@@ -90,7 +91,7 @@ class Catcher(Node):
 
         #state        
         self.robo_state = "IDLE" # IDLE, MOVE_TO_CENTER, MOVE_TO_BRICK, TILTING, CENTRE, COMPLETE
-        self.brick_state = "IDLE" # IDLE, DROP, CAUGHT, SLIDE, COMPLETE
+        self.brick_state = "IDLE" # DROP PLACE
 
             
             
@@ -98,7 +99,8 @@ class Catcher(Node):
         
         msg = PoseStamped()
         tilt_msg = Tilt()
-        slide_msg = Bool()        
+        #slide_msg = Bool()       
+        
         
         
         msg.header.frame_id = "odom"
@@ -113,8 +115,7 @@ class Catcher(Node):
             self.brick_x = brick_transform.transform.translation.x
             self.brick_y = brick_transform.transform.translation.y   
             self.brick_z = brick_transform.transform.translation.z          
-        except TransformException as ex:
-            #self.get_logger().warn(f"Could not get brick transform: {ex}")
+        except TransformException:            
             return
 
         try: 
@@ -125,42 +126,37 @@ class Catcher(Node):
             )
             self.base_link_x = base_transform.transform.translation.x
             self.base_link_y = base_transform.transform.translation.y            
-        except TransformException as ex:
-            #self.get_logger().warn(f"Could not get base transform: {ex}")
+        except TransformException:            
             return
         
-        if self.brick_state == "PLACING" and not self.calculation_done:
+        if self.brick_state == "PLACE" and not self.calculation_done:
             self.calculate_timing()
             self.calculation_done = True
             return
         
-        if self.brick_state == "DROPPING":
+        if self.brick_state == "DROP":
             self.move_to_brick(msg)
             return
         
-        if self.brick_state == "CAUGHT" and self.robo_state == "CAUGHT":
+        if self.robo_state == "CAUGHT":
             self.move_to_center(msg)
             return
         
-        if self.brick_state == "IDLE" and self.robo_state == "CENTRE":
+        if self.robo_state == "CENTRE":
             self.robo_state = "TILTING"
             self.tilt_platform(tilt_msg)
             #self.get_logger().info(f"T {tilt_msg}.")
             
             return
         
-        if self.brick_state == "IDLE" and self.robo_state == "TILTING":
-            self.slide_brick(slide_msg)
-            #self.get_logger().info(f"T {slide_msg}.")
-            if self.brick_state == "SLIDE":
-                self.brick_state = "COMPLETE"
+        if self.robo_state == "TILTING":
+            self.un_tilt_platform(tilt_msg)
+            self.robo_state = "COMPLETE"
+            self.brick_state = "COMPLETE"
             return
         
-        if self.brick_state == "COMPLETE" and self.robo_state == "TILTING":
-            self.robo_state = "COMPLETE"
-
-        
     def calculate_timing(self):
+        unreachable_msg = Bool() 
         """Calculate timing once when place flag is received"""
         if (self.brick_x is not None and self.brick_y is not None and 
             self.brick_z is not None and self.base_link_x is not None and 
@@ -177,14 +173,14 @@ class Catcher(Node):
             self.time_brick = math.sqrt(abs(2*(self.initial_brick_z - self.platform_height)/self.gravity))
             distance = math.sqrt((self.initial_brick_y - self.initial_base_y)**2 + 
                                (self.initial_brick_x - self.initial_base_x)**2)
-            self.time_robot = distance / self.max_linear_speed
+            self.time_robot = distance / self.max_linear_speed           
             
-            #self.get_logger().info(f"Initial calculation - robot time = {self.time_robot:.2f}, brick time = {self.time_brick:.2f}")
             
             if self.time_robot > self.time_brick:
                 self.show_unreachable_message()
                 self.unreachable_flag = True
-
+                self.unreachable(unreachable_msg)
+                            
 
     def move_to_brick(self, msg:PoseStamped):
 
@@ -204,14 +200,14 @@ class Catcher(Node):
 
             self.robo_goal_pub.publish(msg)  
             self.robo_state = "CAUGHT"
-            self.brick_state = "CAUGHT"
+            #self.brick_state = "CAUGHT"
    
 
     def move_to_center(self, msg:PoseStamped):   
-        if self.robo_state == "CAUGHT" and self.brick_state == "CAUGHT":
-            msg.pose.position.x = self.centre_x
-            msg.pose.position.y = self.centre_y 
-            self.brick_state = "IDLE"                            
+        
+        msg.pose.position.x = self.centre_x
+        msg.pose.position.y = self.centre_y 
+        #self.brick_state = "IDLE"                            
         self.robo_goal_pub.publish(msg)
         self.robo_state = "MOVING_TO_CENTRE"
 
@@ -219,35 +215,37 @@ class Catcher(Node):
             if math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2) < 0.1:
                 self.robo_state = "CENTRE"        
 
-    def tilt_platform(self, tilt_msg:Tilt):
-        self.robo_state = "TILTING"
-        tilt_msg.tilt_angle = self.platform_angle
-        self.get_logger().info(f"T {tilt_msg}.")                 
+    def tilt_platform(self, tilt_msg:Tilt):        
+        tilt_msg.tilt_angle = self.platform_angle                       
         self.tilt_pub.publish(tilt_msg)  
 
     def un_tilt_platform(self, tilt_msg:Tilt):
         if self.robo_state == "TILTING":
-            tilt_msg.tilt_angle = 0.0
-            self.get_logger().info(f"T {tilt_msg}.")                 
+            tilt_msg.tilt_angle = 0.0                            
             self.tilt_pub.publish(tilt_msg)  
-            self.robo_state = "COMPLETE"
+            
 
         
-    def slide_brick(self, slide_msg:Bool):
+    """def slide_brick(self, slide_msg:Bool):
         if self.robo_state == "TILTING" :           
             self.brick_state = "SLIDE" 
             if self.brick_state == "SLIDE":
                 slide_msg.data = True        
-        self.slide_pub.publish(slide_msg)     
+        self.slide_pub.publish(slide_msg)  """   
 
     def drop_callback(self, msg:Bool):
         if msg.data:
-            self.brick_state = "DROPPING"            
+            self.brick_state = "DROP"            
     
     def place_callback(self, msg:Bool):
         if msg.data:
-            self.brick_state = "PLACING"
+            self.brick_state = "PLACE"
             self.calculation_done = False
+
+    def unreachable(self, unreachable_msg: Bool):
+        if self.unreachable_flag:
+            unreachable_msg.data = True
+            self.unreachable_pub.publish(unreachable_msg)        
 
 
     def show_unreachable_message(self):

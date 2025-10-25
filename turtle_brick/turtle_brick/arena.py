@@ -83,6 +83,7 @@ class Arena(Node):
         #subscribers
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
         self.slide_sub = self.create_subscription(Bool, 'slide', self.slide_callback, qos_profile=qos_profile)
+        self.unreachable_sub = self.create_subscription(Bool, 'unreachable', self.unreachable_callback, qos_profile=qos_profile)
 
         #flags
         self.slide_complete_flag = False        
@@ -91,9 +92,10 @@ class Arena(Node):
         self.tilt_flag = False
         self.drop = False
         self.brick_visible = False
+        self.unreachable_flag = False
 
         #states:
-        self.brick_state = "VISIBLE_IN_AIR"  #DROP, ON_PLATFORM, SLIDE, ON_GROUND, SLIDE_COMPLETE
+        self.brick_state = "VISIBLE_IN_AIR"  #DROP, DROP_N_SLIDE_COMPLETE, DROP_COMPLETE
 
         #Initializing Values
         self.base_link_x=None
@@ -148,8 +150,7 @@ class Arena(Node):
         if self.world == None:
             response.success = False
             return response
-        else:
-            #self.drop = True
+        else:            
             self.brick_state = "DROP"
             self.drop_pub.publish(Bool(data='TRUE'))
             response.success = True
@@ -159,9 +160,13 @@ class Arena(Node):
         if abs(msg.tilt_angle) > 0.4:
             self.tilt_flag = True       
 
-    def slide_callback(self, msg:Bool):
+    """def slide_callback(self, msg:Bool):
         if msg.data:
-            self.brick_state = "SLIDE"
+            self.brick_state = "SLIDE"""
+
+    def unreachable_callback(self, msg:Bool):
+        if msg.data:
+            self.unreachable_flag = 'True'
                 
     
     def update(self):
@@ -203,10 +208,8 @@ class Arena(Node):
             transform.transform.translation.y = y
             transform.transform.translation.z = z
     
-            self.tf_broadcaster.sendTransform(transform)
-        
-        if self.brick_state == "DROP":
-            self.world.drop()               
+            self.tf_broadcaster.sendTransform(transform)      
+                   
             
 
         try:
@@ -230,11 +233,21 @@ class Arena(Node):
             quaternion = platform_transform.transform.rotation
             matrix = [quaternion.x, quaternion.y, quaternion.z, quaternion.w]    
             self.platform_to_brick_matrix = quaternion_matrix(matrix)
-            
+
         except TransformException:            
             return
+        
+        if self.brick_state == "DROP" and self.unreachable_flag == 'True':
+            self.world.drop()    
+            self.brick_state = 'DROP_COMPLETE'
+        
+        if self.brick_state == 'DROP' and self.unreachable_flag == 'False':
+            self.world.drop_n_slide()
+            self.brick_state = "DROP_N_SLIDE_COMPLETE"
 
-        if self.base_link_x is not None and self.base_link_y is not None:
+
+
+        """if self.base_link_x is not None and self.base_link_y is not None:
             dist = math.sqrt((self.base_link_x - x)**2 + (self.base_link_y - y)**2)
             if dist<=self.platform_radius and abs(self.platform_height - z) < 0.1:
                 self.drop = False
@@ -258,23 +271,9 @@ class Arena(Node):
                     self.slide_flag = False
                     self.tilt_flag = False
                     self.slide_complete_flag = True
-                    self.slide_complete_pub.publish(Bool(data=True))
+                    self.slide_complete_pub.publish(Bool(data=True))    """   
 
 
-        
-
-def quaternion_to_matrix(qx, qy, qz, qw):
-    # Converts quaternion to 3x3 rotation matrix
-    return np.array([
-        [1 - 2*(qy**2 + qz**2), 2*(qx*qy - qz*qw),     2*(qx*qz + qy*qw)],
-        [2*(qx*qy + qz*qw),     1 - 2*(qx**2 + qz**2), 2*(qy*qz - qx*qw)],
-        [2*(qx*qz - qy*qw),     2*(qy*qz + qx*qw),     1 - 2*(qx**2 + qy**2)]
-    ])   
-
-def forward_vector(qx, qy, qz, qw):
-    R = quaternion_to_matrix(qx, qy, qz, qw)
-    forward_vector = R @ np.array([1, 0, 0])
-    return forward_vector           
 
  
 def main(args=None):
