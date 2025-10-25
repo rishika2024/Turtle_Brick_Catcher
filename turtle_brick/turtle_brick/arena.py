@@ -228,8 +228,8 @@ class Arena(Node):
 
         try:
             platform_transform = self.tf_buffer.lookup_transform(
-                target_frame='platform_link',      
-                source_frame='brick', 
+                target_frame='odom',      
+                source_frame='platform_link', 
                 time=rclpy.time.Time()
             )
             quaternion = platform_transform.transform.rotation

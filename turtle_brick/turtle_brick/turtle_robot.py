@@ -97,10 +97,6 @@ class TurtleRobot(Node):
         self.odom.header.frame_id = "odom"
         self.odom.child_frame_id = "base_link"     
 
-        self.platform_trans = TransformStamped()
-        self.platform_trans.header.frame_id = 'connecting_cylinder_link'
-        self.platform_trans.child_frame_id = 'platform_link'
-
       
 
         self.get_logger().info("{0} started".format(self.get_name()))
@@ -153,7 +149,6 @@ class TurtleRobot(Node):
     
         self.odom_trans.header.stamp = now.to_msg()
         self.odom.header.stamp = now.to_msg()
-        #self.platform_trans.header.stamp = now.to_msg()
     
         # send it to odom
         
@@ -162,21 +157,14 @@ class TurtleRobot(Node):
             self.odom_trans.transform.translation.y = self.current_pose.y
             self.odom_trans.transform.translation.z = self.base_height
             self.odom_trans.transform.rotation = euler_to_quaternion(0, 0, self.current_pose.theta)
-
-            self.platform_trans.transform.translation.x = 0.0
-            self.platform_trans.transform.translation.y = 0.0
-            self.platform_trans.transform.translation.z = (self.platform_height-self.base_height)
-            self.platform_trans.transform.rotation = euler_to_quaternion(0, self.tilt_angle, 0)
-            
         
             # send the joint state and transform
             self.joint_pub.publish(self.joint_state)
             self.broadcaster.sendTransform(self.odom_trans)
-            self.broadcaster.sendTransform(self.platform_trans)
     
             self.odom.pose.pose.position.x = self.current_pose.x
             self.odom.pose.pose.position.y = self.current_pose.y
-            self.odom.pose.pose.position.z = self.base_height
+            self.odom.pose.pose.position.z = self.platform_height 
             self.odom.pose.pose.orientation = euler_to_quaternion(0, 0, self.current_pose.theta)
             
             # Ignore covariance
