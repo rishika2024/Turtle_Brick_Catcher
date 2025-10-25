@@ -100,7 +100,7 @@ class Catcher(Node):
         msg = PoseStamped()
         tilt_msg = Tilt()
         #slide_msg = Bool()       
-        
+        unreachable_msg = Bool() 
         
         
         msg.header.frame_id = "odom"

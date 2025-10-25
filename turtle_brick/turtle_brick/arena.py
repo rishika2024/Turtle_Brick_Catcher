@@ -82,7 +82,7 @@ class Arena(Node):
 
         #subscribers
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
-        self.slide_sub = self.create_subscription(Bool, 'slide', self.slide_callback, qos_profile=qos_profile)
+        #self.slide_sub = self.create_subscription(Bool, 'slide', self.slide_callback, qos_profile=qos_profile)
         self.unreachable_sub = self.create_subscription(Bool, 'unreachable', self.unreachable_callback, qos_profile=qos_profile)
 
         #flags
@@ -140,7 +140,7 @@ class Arena(Node):
         self.world = World(brick=(x,y,z), gravity=self.gravity, radius=self.platform_radius, dt=0.1) 
         #self.brick_visible = True
         self.brick_state = "VISIBLE_IN_AIR"
-        self.place_pub.publish(Bool(data='TRUE'))
+        self.place_pub.publish(Bool(data=True))
         self.get_logger().info(f'Brick placed at x:{x}, y:{y}, z:{z}')         
          
         response.success = True
@@ -149,10 +149,12 @@ class Arena(Node):
     def drop_brick(self, request, response):
         if self.world == None:
             response.success = False
+            self.get_logger().info(f"1)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             return response
         else:            
             self.brick_state = "DROP"
-            self.drop_pub.publish(Bool(data='TRUE'))
+            self.drop_pub.publish(Bool(data=True))
+            self.get_logger().info(f"2)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             response.success = True
             return response     
 
@@ -164,9 +166,8 @@ class Arena(Node):
         if msg.data:
             self.brick_state = "SLIDE"""
 
-    def unreachable_callback(self, msg:Bool):
-        if msg.data:
-            self.unreachable_flag = 'True'
+    def unreachable_callback(self, msg:Bool):        
+        self.unreachable_flag = msg.data
                 
     
     def update(self):
@@ -174,7 +175,8 @@ class Arena(Node):
         
         if self.world == None:
             return
-        if self.brick_state == "VISIBLE_IN_AIR":
+        if self.brick_state == "VISIBLE_IN_AIR" or self.brick_state == "DROP":
+            self.get_logger().info(f"3)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             x,y,z = self.world.brick
             brick = Marker()
             brick.header.frame_id = "world"
@@ -226,23 +228,28 @@ class Arena(Node):
 
         try:
             platform_transform = self.tf_buffer.lookup_transform(
-                target_frame='world',      
-                source_frame='platform_link', 
+                target_frame='platform_link',      
+                source_frame='brick', 
                 time=rclpy.time.Time()
             )
             quaternion = platform_transform.transform.rotation
             matrix = [quaternion.x, quaternion.y, quaternion.z, quaternion.w]    
             self.platform_to_brick_matrix = quaternion_matrix(matrix)
+            self.world.transformation_matrix = self.platform_to_brick_matrix
 
         except TransformException:            
             return
         
-        if self.brick_state == "DROP" and self.unreachable_flag == 'True':
+        if self.brick_state == "DROP" and self.unreachable_flag:
+            self.get_logger().info(f"4) state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             self.world.drop()    
             self.brick_state = 'DROP_COMPLETE'
-        
-        if self.brick_state == 'DROP' and self.unreachable_flag == 'False':
+    
+        if self.brick_state == 'DROP' and not self.unreachable_flag:
+            self.get_logger().info(f"5)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             self.world.drop_n_slide()
+            self.get_logger().info(f"tf matrix {self.world.transformation_matrix}")
+
             self.brick_state = "DROP_N_SLIDE_COMPLETE"
 
 

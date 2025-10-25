@@ -74,9 +74,12 @@ class World:
  
         theta = np.arccos((np.trace(rotation) - 1) / 2)
  
-        if translation[2] >= 0.3:                  
+        if self.transformation_matrix is None or translation[2] >= 0.3:                 
             self.vel_z+=self.gravity*self.dt
             z+= (self.vel_z**2)/(2*self.gravity)
+            
+            self.brick = (x,y,z)
+
             return
  
         if theta > 0.1: #platform tilting
