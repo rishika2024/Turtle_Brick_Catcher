@@ -1,15 +1,12 @@
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
-import numpy as np
 
 from geometry_msgs.msg import PoseStamped
 from builtin_interfaces.msg import Duration
 
-from turtle_brick.physics import  World
 from tf2_ros import TransformException
-from turtle_brick_interfaces.srv import Place
-from turtle_brick_interfaces.srv import Drop
+
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 import os
@@ -31,6 +28,8 @@ class Catcher(Node):
     def __init__(self):
         super().__init__('catcher')
 
+        # parameters from yaml
+
         config_path = os.path.join(
         get_package_share_directory('turtle_brick'), 'config', 'turtle.yaml')
 
@@ -48,53 +47,33 @@ class Catcher(Node):
 
         robot_params = params['arena']['ros__parameters']
         self.gravity = robot_params['gravity_accel']
+
+        #timing
         
         qos_profile = QoSProfile(depth=10)        
         self.last_time = self.get_clock().now()        
         self.timer_update = self.create_timer(1/250, self.update)
+
+        #publisher
         self.robo_goal_pub= self.create_publisher(PoseStamped, 'goal_pose', qos_profile=qos_profile)
+        self.marker_text_pub = self.create_publisher(Marker, 'text_marker', qos_profile) 
+        self.slide_pub = self.create_publisher(Bool, 'slide', qos_profile) 
+        self.tilt_pub = self.create_publisher(Tilt, 'tilt', qos_profile)   
+
+        #subscriber
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
         self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
-        
-        
-        self.marker_text_pub = self.create_publisher(Marker, 'text_marker', qos_profile)        
-        self.tilt_pub = self.create_publisher(Tilt, 'tilt', qos_profile)  
 
-        self.slide_pub = self.create_publisher(Bool, 'slide', qos_profile)  
-
-
+        #for transform_listener
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)    
+
+        #initializing arguments     
         self.base_link_x=None
-        self.base_link_y=None
-        
+        self.base_link_y=None        
         self.brick_x = None
         self.brick_y = None
         self.brick_z = None
-
-        self.drop_flag = False
-        self.place_flag = False
-        self.unreachable_flag = False
-        
-        self.calculation_done = False
-        """
-
-        self.caught_brick = False
-
-        
-        self.tilt_flag = False
-        self.slide_flag = False
-
-        self.platform_x = None
-        self.platform_y = None
-
-        self.slide_complete_flag = False
-
-        self.reached_center_flag = False"""
-
-        self.robo_state = "IDLE" # IDLE, MOVE_TO_CENTER, MOVE_TO_BRICK, TILTING, CENTRE, COMPLETE
-        self.brick_state = "IDLE" # IDLE, DROP, CAUGHT, SLIDE, COMPLETE
-
         self.initial_brick_x = None
         self.initial_brick_y = None
         self.initial_brick_z = None
@@ -103,15 +82,18 @@ class Catcher(Node):
         self.time_brick = None
         self.time_robot = None
         self.centre_x = 5.4445
-        self.centre_y = 5.4445
+        self.centre_y = 5.4445  
 
-       # self.slide_flag_pub = self.create_publisher(Bool, 'slide_flag', qos_profile=qos_profile)
+        #flags        
+        self.unreachable_flag = False        
+        self.calculation_done = False
 
-        #self.slide_complete_sub = self.create_subscription(Bool, 'slide_complete', self.slide_complete_callback, qos_profile=qos_profile)
+        #state        
+        self.robo_state = "IDLE" # IDLE, MOVE_TO_CENTER, MOVE_TO_BRICK, TILTING, CENTRE, COMPLETE
+        self.brick_state = "IDLE" # IDLE, DROP, CAUGHT, SLIDE, COMPLETE
 
-         
             
-
+            
     def update(self):
         
         msg = PoseStamped()
@@ -169,7 +151,7 @@ class Catcher(Node):
         
         if self.brick_state == "IDLE" and self.robo_state == "TILTING":
             self.slide_brick(slide_msg)
-            self.get_logger().info(f"T {slide_msg}.")
+            #self.get_logger().info(f"T {slide_msg}.")
             if self.brick_state == "SLIDE":
                 self.brick_state = "COMPLETE"
             return
@@ -177,42 +159,6 @@ class Catcher(Node):
         if self.brick_state == "COMPLETE" and self.robo_state == "TILTING":
             self.robo_state = "COMPLETE"
 
-        
-
-        """
-        
-        if self.drop_flag and not self.caught_brick:
-            self.tilt = 0.0
-            self.move_to_brick(msg)
-            return
-        
-        if self.caught_brick and not self.reached_center_flag:
-            self.move_to_center(msg)
-            #self.get_logger().info("Moving to center...")
-            return
-        
-        if self.reached_center_flag and not self.tilt_flag:
-            # Begin tilting phase
-            self.tilt_flag = True
-            self.tilt_platform(tilt_msg)
-            return
-        
-        if self.tilt_flag and not self.slide_flag:
-            # Trigger slide once
-            self.tilt_platform(tilt_msg)
-            self.slide_flag = True
-            self.slide_flag_pub.publish(Bool(data=True))
-            #self.get_logger().info("Slide started.")
-            return
-        
-        if self.slide_complete_flag:
-            # Once arena signals slide complete
-            tilt_msg.tilt_angle = 0.0
-            self.tilt_pub.publish(tilt_msg)
-            #self.get_logger().info("Tilt reset to 0.0 after slide complete.")
-            self.slide_complete_flag = False
-            return"""
-                
         
     def calculate_timing(self):
         """Calculate timing once when place flag is received"""
@@ -259,7 +205,6 @@ class Catcher(Node):
             self.robo_goal_pub.publish(msg)  
             self.robo_state = "CAUGHT"
             self.brick_state = "CAUGHT"
-
    
 
     def move_to_center(self, msg:PoseStamped):   
@@ -270,8 +215,8 @@ class Catcher(Node):
         self.robo_goal_pub.publish(msg)
         self.robo_state = "MOVING_TO_CENTRE"
 
-        if self.base_link_x is not None and self.base_link_y is not None:
-            if math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2) < 0.2:
+        if self.brick_x is not None and self.brick_y is not None:
+            if math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2) < 0.1:
                 self.robo_state = "CENTRE"        
 
     def tilt_platform(self, tilt_msg:Tilt):
@@ -279,6 +224,13 @@ class Catcher(Node):
         tilt_msg.tilt_angle = self.platform_angle
         self.get_logger().info(f"T {tilt_msg}.")                 
         self.tilt_pub.publish(tilt_msg)  
+
+    def un_tilt_platform(self, tilt_msg:Tilt):
+        if self.robo_state == "TILTING":
+            tilt_msg.tilt_angle = 0.0
+            self.get_logger().info(f"T {tilt_msg}.")                 
+            self.tilt_pub.publish(tilt_msg)  
+            self.robo_state = "COMPLETE"
 
         
     def slide_brick(self, slide_msg:Bool):
@@ -308,16 +260,13 @@ class Catcher(Node):
         unreachable_text.text = "Unreachable"
         unreachable_text.action = Marker.ADD
         unreachable_text.scale.z = 1.0
-        unreachable_text.color.r = 0.0  # Changed to red for visibility
+        unreachable_text.color.r = 0.0 
         unreachable_text.color.g = 0.0
         unreachable_text.color.b = 0.0
         unreachable_text.color.a = 1.0           
         unreachable_text.lifetime = Duration(sec=3) 
         self.marker_text_pub.publish(unreachable_text)
 
-
-
-    
 def main(args=None):
     rclpy.init(args=args)            
     node = Catcher()                    

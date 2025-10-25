@@ -4,9 +4,8 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile
 import math
 import numpy as np
-
-
 from visualization_msgs.msg import Marker, MarkerArray
+from tf_transformations import quaternion_matrix
 
 from turtle_brick.physics import  World
 from tf2_ros import TransformBroadcaster, TransformStamped, TransformException
@@ -16,13 +15,10 @@ from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 from std_msgs.msg import Bool
 
-
 import yaml
 import os
 from ament_index_python.packages import get_package_share_directory
 
-
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from builtin_interfaces.msg import Duration
 from turtle_brick_interfaces.msg import Tilt
 
@@ -36,6 +32,7 @@ class Arena(Node):
     def __init__(self):
         super().__init__('arena')
 
+        #getting yaml parameters
         config_path = os.path.join(
         get_package_share_directory('turtle_brick'), 'config', 'turtle.yaml')
 
@@ -52,10 +49,12 @@ class Arena(Node):
         self.wall_height = robot_params['wall_height']
         self.gravity = robot_params['gravity_accel']
 
-        
+        #timer        
         qos_profile = QoSProfile(depth=10)        
         self.last_time = self.get_clock().now()        
         self.timer_update = self.create_timer(1/250, self.update)
+
+        #maker publisher
         self.marker_wall_pub = self.create_publisher(MarkerArray, 'wall_marker_array', qos_profile)
         self.marker_brick_pub = self.create_publisher(Marker, 'brick_marker', qos_profile)
         self.origin_list = [[-0.125, 5.544445], [5.544445, -0.125], [5.544445, 11.21389], [11.21389, 5.544445]]  
@@ -63,32 +62,46 @@ class Arena(Node):
                              [self.wall_lenght, self.wall_thickness], 
                              [self.wall_lenght, self.wall_thickness], 
                              [self.wall_thickness, self.wall_lenght]]     
+        #physiscs world
         self.world = None
+
+        #broadcaster
         self.tf_broadcaster = TransformBroadcaster(self)
+
+        #Listener
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)   
+
+        #services
         self.srv_place = self.create_service(Place, 'place', self.place_brick) 
         self.srv_drop = self.create_service(Drop, 'drop', self.drop_brick)
-        self.publish_arena()
+
+        #publishers
+        self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
+        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)                  
+
+        #subscribers
+        self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
+        self.slide_sub = self.create_subscription(Bool, 'slide', self.slide_callback, qos_profile=qos_profile)
+
+        #flags
+        self.slide_complete_flag = False        
+        self.brick_on_platform = False
+        #self.slide_flag = False        
+        self.tilt_flag = False
         self.drop = False
         self.brick_visible = False
-        self.tf_buffer = Buffer()
-        self.tf_listener = TransformListener(self.tf_buffer, self)    
-        self.base_link_x=None
-        self.base_link_y=None
-        self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
-        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)
 
-        self.slide_sub = self.create_subscription(Bool, 'slide_flag', self.slide_callback, qos_profile=qos_profile)  
-              
-        self.slide_flag = False
-        self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
-        self.tilt_flag = False
+        #states:
+        self.brick_state = "VISIBLE_IN_AIR"  #DROP, ON_PLATFORM, SLIDE, ON_GROUND, SLIDE_COMPLETE
+
+        #Initializing Values
+        self.base_link_x=None
+        self.base_link_y=None     
         self.forward_vector = np.array([0.0, 0.0, 1.0]) 
 
-        self.slide_complete_pub = self.create_publisher(Bool, 'slide_complete', qos_profile=qos_profile)
-        self.slide_complete_flag = False
-
-        """self.brick_on_platform_pub = self.create_publisher(Bool, 'brick_on_platform', qos_profile=qos_profile)
-        self.brick_on_platform = False"""
+        #Display Wall Markers
+        self.publish_arena()      
 
 
     def publish_arena(self):
@@ -122,9 +135,10 @@ class Arena(Node):
 
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
-        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=0.6, dt=0.1, forward_vector=self.forward_vector) 
-        self.brick_visible = True
-        self.place_pub.publish(Bool(data=self.brick_visible))
+        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=self.platform_radius, dt=0.1) 
+        #self.brick_visible = True
+        self.brick_state = "VISIBLE_IN_AIR"
+        self.place_pub.publish(Bool(data='TRUE'))
         self.get_logger().info(f'Brick placed at x:{x}, y:{y}, z:{z}')         
          
         response.success = True
@@ -135,7 +149,9 @@ class Arena(Node):
             response.success = False
             return response
         else:
-            self.drop = True
+            #self.drop = True
+            self.brick_state = "DROP"
+            self.drop_pub.publish(Bool(data='TRUE'))
             response.success = True
             return response     
 
@@ -145,18 +161,15 @@ class Arena(Node):
 
     def slide_callback(self, msg:Bool):
         if msg.data:
-            self.slide_flag = True
-
-    
-
-            
+            self.brick_state = "SLIDE"
                 
     
     def update(self):
         self.publish_arena() 
+        
         if self.world == None:
             return
-        if self.brick_visible:
+        if self.brick_state == "VISIBLE_IN_AIR":
             x,y,z = self.world.brick
             brick = Marker()
             brick.header.frame_id = "world"
@@ -192,12 +205,8 @@ class Arena(Node):
     
             self.tf_broadcaster.sendTransform(transform)
         
-        if self.drop:
-            self.world.drop()
-            self.drop_pub.publish(Bool(data=self.drop))
-
-        if self.tilt_flag and self.slide_flag:            
-            self.world.slide()         
+        if self.brick_state == "DROP":
+            self.world.drop()               
             
 
         try:
@@ -208,10 +217,9 @@ class Arena(Node):
             )
             self.base_link_x = t.transform.translation.x
             self.base_link_y = t.transform.translation.y
-            #self.get_logger().info(f"Link position: x={self.base_link_x}, y={self.base_link_y}")
-        except TransformException as ex:
-            #self.get_logger().warn(f"Could not get transform: {ex}")
-            pass
+            
+        except TransformException:            
+            return
 
         try:
             platform_transform = self.tf_buffer.lookup_transform(
@@ -219,18 +227,11 @@ class Arena(Node):
                 source_frame='platform_link', 
                 time=rclpy.time.Time()
             )
-            self.platform_qx = platform_transform.transform.rotation.x
-            self.platform_qy = platform_transform.transform.rotation.y
-            self.platform_qz = platform_transform.transform.rotation.z
-            self.platform_qw = platform_transform.transform.rotation.w 
-            self.forward_vector = forward_vector(self.platform_qx, self.platform_qy, self.platform_qz, self.platform_qw)
-            self.forward_vector = self.forward_vector / np.linalg.norm(self.forward_vector)
-            if self.world is not None:
-                self.world.forward_vector = self.forward_vector
-
-                          
-        except TransformException as ex:
-            #self.get_logger().warn(f"Could not get brick transform: {ex}")
+            quaternion = platform_transform.transform.rotation
+            matrix = [quaternion.x, quaternion.y, quaternion.z, quaternion.w]    
+            self.platform_to_brick_matrix = quaternion_matrix(matrix)
+            
+        except TransformException:            
             return
 
         if self.base_link_x is not None and self.base_link_y is not None:
@@ -241,17 +242,23 @@ class Arena(Node):
                 x =  self.base_link_x 
                 y = self.base_link_y
                 self.world.brick = (x, y, z) 
-                """self.brick_on_platform = True
-                self.brick_on_platform_pub.publish(Bool(data=True))"""
+                self.brick_on_platform = True
+                
             
             if self.slide_flag:
-                if dist>=self.platform_radius and z < 0.05:
-                    self.slide_complete_flag = True
-                    self.slide_complete_pub.publish(Bool(data=True))
+                # Allow world to slide
+                self.world.slide()
+
+                # Check if slide is complete
+                if not self.brick_on_platform and z < 0.05:
+                    x =  self.base_link_x 
+                    y = self.base_link_y
+                    x, y, z = self.world.brick
+                    self.world.brick = (x, y, 0.0)      # Snap z to ground                    
                     self.slide_flag = False
                     self.tilt_flag = False
-
-           
+                    self.slide_complete_flag = True
+                    self.slide_complete_pub.publish(Bool(data=True))
 
 
         

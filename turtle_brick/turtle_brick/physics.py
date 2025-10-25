@@ -2,7 +2,7 @@
 
 class World:
 
-    def __init__(self, brick, gravity, radius, dt, forward_vector):
+    def __init__(self, brick, gravity, radius, dt, transformation_matrix = None):
         """
         Initialize the world.
 
@@ -20,7 +20,8 @@ class World:
         self.radius = radius
         self.dt = dt
         self.vel_z = 0.0
-        self.forward_vector = forward_vector
+        self.transformation_matrix = transformation_matrix
+        self.vel_x = 0.0
         
      
 
@@ -50,7 +51,6 @@ class World:
         Update the brick's location by having it fall in gravity for one timestep.
         """
       
-        
         x,y,z = self.brick
         z += 0.5*self.gravity*self.dt**2        
         self.vel_z+=self.gravity*self.dt
@@ -61,26 +61,50 @@ class World:
 
         self.brick = (x,y,z)
 
-    def slide(self):
-       """
-       Slide the brick along the platform radius
-       """
+    def drop_n_slide(self):
+        """
+        Drop and slide the brick along the platform radius
+        """
+        import numpy as np
+ 
+        x,y,z = self.brick
+ 
+        translation = self.transformation_matrix[0:3, 3]
+        rotation = self.transformation_matrix[:3, :3]
+ 
+        theta = np.arccos((np.trace(rotation) - 1) / 2)
+ 
+        if translation[2] >= 0.3:                  
+            self.vel_z+=self.gravity*self.dt
+            z+= (self.vel_z**2)/(2*self.gravity)
+            return
+ 
+        if theta > 0.1: #platform tilting
+            self.vel_x += self.gravity*(np.sin(theta)**2)*self.dt
+            self.vel_z += self.gravity*np.sin(theta)*np.cos(theta)*self.dt
+ 
+            x+=(self.vel_x**2)/(2*self.gravity*(np.sin(theta)**2))
+            z+=(self.vel_z**2)/(2*self.gravity*np.sin(theta)*np.cos(theta))
+ 
+            if np.linalg.norm(translation) >= self.radius:
+                self.vel_x = 0.0
+                self.vel_z = self.gravity*self.dt
+ 
+                if z<=0.0:                   
+                    z = 0.0
+                    self.vel_z = 0.0
+ 
+        self.brick = (x,y,z)
 
-       x,y,z = self.brick
-       self.vel_z+=self.gravity*self.dt*0.3
-       x += self.forward_vector[0] * abs(self.vel_z)*self.dt
-       y += self.forward_vector[1] * abs(self.vel_z)*self.dt
-       z +=  self.vel_z*self.dt
+            
+           
+            
+
+
+           
+           
+           
+           
+     
        
 
-       if x>= self.radius or y>=self.radius:
-           z += 0.5*self.gravity*self.dt**2        
-           self.vel_z+=self.gravity*self.dt
-   
-           if z<=0.0:
-               z = 0.0
-               self.vel_z = 0.0
-              
-       self.brick = (x,y,z)
-       
-    
