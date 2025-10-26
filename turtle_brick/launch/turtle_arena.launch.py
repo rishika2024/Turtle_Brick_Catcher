@@ -14,29 +14,29 @@ def generate_launch_description():
             package='turtle_brick',
             executable='arena',
             name='arena',   
-            output='screen' ,
-            arguments=['-d', rviz_config_file],
+            output='screen' ,            
                      
         )    
     
     turtle_include = launch.actions.IncludeLaunchDescription(
            PythonLaunchDescriptionSource(turtle_launch_file),
-           launch_arguments={'use_jsp': 'none', 'rviz_config': 'false'}.items()
+           launch_arguments={'use_jsp': 'none', 'rviz_config': 'true', 'turtle_config': 'true'}.items()
         )
     
     catcher_node = launch_ros.actions.Node(
             package='turtle_brick',
             executable='catcher',
             name='catcher',   
-            output='screen' ,
-            arguments=['-d', rviz_config_file], 
+            output='screen' ,             
                   
         )    
+  
+    
 
     return LaunchDescription([            
             
             arena_node,
             turtle_include,    
-            catcher_node       
+            catcher_node,               
               
         ])

@@ -3,6 +3,8 @@ from launch.substitutions import Command, LaunchConfiguration
 import launch_ros
 import os
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import EqualsSubstitution
+from launch.conditions import IfCondition
 
 def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')    
@@ -21,7 +23,8 @@ def generate_launch_description():
             output='screen',  
             parameters=[
                 {'holonomic': True}
-            ]  
+            ],
+            condition = IfCondition(EqualsSubstitution(LaunchConfiguration('turtle_config'), 'true'))
     )
 
     robo_include = launch.actions.IncludeLaunchDescription(
