@@ -73,6 +73,7 @@ class TurtleRobot(Node):
         self.target_x = None
         self.target_y = None
         self.goal_active = False
+        self.target_angle = 0.0
 
         self.x = 0.0
         self.y = 0.0
@@ -85,6 +86,9 @@ class TurtleRobot(Node):
         # Pose tracking
         
         self.current_pose = None
+
+        self.last_time = self.get_clock().now()
+        self.current_time = self.get_clock().now()
 
       
         # message declarations
@@ -108,10 +112,12 @@ class TurtleRobot(Node):
         The pose function keeps track of the current pose and the previous pose
         It also calculates the actual distance traversed
 
-        """       
+        """ 
+        self.previous_pose = self.current_pose 
+
         self.current_pose = pose_msg  
 
-        if self.current_pose is None:
+        if self.current_pose is None and self.previous_pose is None:
             return
     
 
@@ -131,9 +137,6 @@ class TurtleRobot(Node):
         self.goal_active = True
         #self.get_logger().info(f"New goal received: x={self.target_x}, y={self.target_y}")  
 
-        self.current_velocity_x = 0.0
-        self.current_velocity_y = 0.0  
-        
           
     
 
@@ -146,6 +149,9 @@ class TurtleRobot(Node):
         now = self.get_clock().now()        
         self.last_time = now
         
+        self.current_time = self.get_clock().now()
+        dt = (self.current_time - self.last_time).nanoseconds * 1e-9
+
         self.joint_state.header.stamp = now.to_msg()
         self.joint_state.name = ['cylinder_to_platform', 'base_to_stem', 'stem_to_wheel']
        # self.get_logger().info(f"input angle 1 = {self.tilt_angle}")
@@ -164,6 +170,7 @@ class TurtleRobot(Node):
             self.odom_trans.transform.translation.y = self.current_pose.y
             self.odom_trans.transform.translation.z = self.base_height
             self.odom_trans.transform.rotation = euler_to_quaternion(0, 0, self.current_pose.theta)
+            
         
             # send the joint state and transform
             self.joint_pub.publish(self.joint_state)
@@ -183,6 +190,7 @@ class TurtleRobot(Node):
                 dx = self.target_x - self.current_pose.x
                 dy = self.target_y - self.current_pose.y
                 distance = math.hypot(dx, dy)
+                self.target_angle = math.atan2(dy, dx)
                 
                 # Stop if close enough
                 if distance < 0.1:
@@ -199,6 +207,9 @@ class TurtleRobot(Node):
                     msg.linear.y = direction_y * self.max_linear_speed                  
             
             self.cmd_vel_pub.publish(msg)
+            self.stem = self.target_angle
+
+            self.wheel += math.hypot((self.current_pose.x - self.previous_pose.x), (self.current_pose.y - self.previous_pose.y))/(self.wheel_radius)
     
             # Directly copy cmd_vel to odom 
             self.odom.twist.twist.linear.x = msg.linear.x
