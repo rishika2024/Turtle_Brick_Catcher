@@ -7,11 +7,13 @@ ${A brief overview of what the package does}
 
 ## Quickstart
 1. Use `ros2 launch turtle_brick turtle_arena use_jsp:=none rviz_config:=true` to start the arena and turtle simulation
-2. Use `ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 5.0, y: 5.0, z: 5.0}}"` to place a brick and `ros2 service call /drop turtle_brick_interfaces/srv/Drop`
+2. Use `ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 6.0, y: 6.0, z: 7.0}}"` to place a brick and `ros2 service call /drop turtle_brick_interfaces/srv/Drop`
 3. Here is a video of the turtle when the brick is within catching range
 
+   https://private-user-images.githubusercontent.com/172546714/505755233-a85f6a44-3c0a-46de-9bd3-02cedb68dc91.mp4?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NjE1MDM2MTEsIm5iZiI6MTc2MTUwMzMxMSwicGF0aCI6Ii8xNzI1NDY3MTQvNTA1NzU1MjMzLWE4NWY2YTQ0LTNjMGEtNDZkZS05YmQzLTAyY2VkYjY4ZGM5MS5tcDQ_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjUxMDI2JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI1MTAyNlQxODI4MzFaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT04NWM2YzA0ZDAwNGFhODE1MGE5ZjIzZGE0Y2U0ZGRhZWJkNzAwODFhOGUyZmIyMjQ5Y2RkZmZiYzc2NmQxMTRjJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCJ9.uRJQPKKcct75qqUkJgdYDF6hp2dXhOXyYnYHshBNJXM
 
-4. Here is a video of the turtle when the brick cannot be caught
+
+5. Here is a video of the turtle when the brick cannot be caught
 
    https://private-user-images.githubusercontent.com/172546714/505277226-a229c4c5-58dc-46c2-87fa-9af3244bba5a.mp4?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NjEzMTA3NjgsIm5iZiI6MTc2MTMxMDQ2OCwicGF0aCI6Ii8xNzI1NDY3MTQvNTA1Mjc3MjI2LWEyMjljNGM1LTU4ZGMtNDZjMi04N2ZhLTlhZjMyNDRiYmE1YS5tcDQ_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjUxMDI0JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI1MTAyNFQxMjU0MjhaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT0zNDY3NDUwNTgxMjA4MmVkYTc2YWI0OGYwNGY5ZWFhNDJmYjA1ZjJhYjMwMTM0MWQ0YWYwODcxYzg0OTZmNGY3JlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCJ9._RttdtF3aOjzqVavLSjnvnxvmUseHmJxWxcX-BMxD78
 
