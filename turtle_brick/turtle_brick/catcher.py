@@ -65,7 +65,7 @@ class Catcher(Node):
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
         self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
         self.caughtflag_sub = self.create_subscription(Bool, 'caught_flag', self.caught_callback, qos_profile=qos_profile)
-        self.ground_sub = self.create_subscription(Bool, 'ground_flag', self.caught_callback, qos_profile=qos_profile)
+        self.ground_sub = self.create_subscription(Bool, 'ground_flag', self.ground_callback, qos_profile=qos_profile)
 
         #for transform_listener
         self.tf_buffer = Buffer()
