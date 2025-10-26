@@ -20,7 +20,7 @@ def generate_launch_description():
     
     turtle_include = launch.actions.IncludeLaunchDescription(
            PythonLaunchDescriptionSource(turtle_launch_file),
-           launch_arguments={'use_jsp': 'none', 'rviz_config': 'false', 'turtle_config': 'true'}.items()
+           launch_arguments={'use_jsp': 'none', 'rviz_enable': 'false', 'turtle_config': 'true'}.items()
         )
     
     catcher_node = launch_ros.actions.Node(

@@ -29,7 +29,7 @@ def generate_launch_description():
 
     robo_include = launch.actions.IncludeLaunchDescription(
            PythonLaunchDescriptionSource(robo_launch_file),
-           launch_arguments={'use_jsp': 'none', 'rviz_config': 'true'}.items()
+           launch_arguments={'use_jsp': 'none', 'rviz_enable': 'true'}.items()
     )
     
     

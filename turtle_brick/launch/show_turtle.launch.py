@@ -25,7 +25,7 @@ def generate_launch_description():
     )
 
     rviz_config_arg = DeclareLaunchArgument(
-        'rviz_config',
+        'rviz_enable',
         default_value='true',
         description="Choose 'true' or 'false' depending on if you want rviz to be displayed"
     )
@@ -63,7 +63,7 @@ def generate_launch_description():
         name='rviz2',
         output='screen',
         arguments=['-d', rviz_config_file], 
-        condition = IfCondition(EqualsSubstitution(LaunchConfiguration('rviz_config'), 'true'))        
+        condition = IfCondition(EqualsSubstitution(LaunchConfiguration('rviz_enable'), 'true'))        
       )   
     
 
