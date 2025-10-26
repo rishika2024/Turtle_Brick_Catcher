@@ -146,8 +146,7 @@ class Catcher(Node):
         
         if self.robo_state == "CENTRE":
             self.robo_state = "TILTING"
-            self.tilt_platform(tilt_msg)
-            #self.get_logger().info(f"T {tilt_msg}.")
+            self.tilt_platform(tilt_msg)           
             
             return
         

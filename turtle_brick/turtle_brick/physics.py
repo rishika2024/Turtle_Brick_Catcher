@@ -67,50 +67,52 @@ class World:
     def drop_n_slide(self):
         """
         Drop and slide the brick along the platform radius
+        and keep it attached to the platform after landing.
         """
         import numpy as np
- 
-        x,y,z = self.brick
- 
-        """translation = self.transformation_matrix[0:3, 3]
-        rotation = self.transformation_matrix[:3, :3]
- 
-        theta = np.arccos((np.trace(rotation) - 1) / 2)"""
- 
-        if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None and (z-self.height)>0.1 and self.theta == 0.0:                 
-            self.vel_z += self.gravity * self.dt  # update velocity
+     
+        x, y, z = self.brick
+    
+        # Normal fall before contact
+        if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None and (z - self.height) > 0.1 and self.theta == 0.0:                 
+            self.vel_z += self.gravity * self.dt
             z += self.vel_z * self.dt 
-            
-            
+                
             if z <= self.height:
-                z = self.height+0.1
+                z = self.height + 0.1
                 self.vel_z = 0.0
-            
+                
             x = self.base_coordinates[0]            
             y = self.base_coordinates[1]
-
-
-            self.brick = (x,y,z)
-
+            self.brick = (x, y, z)
             return
- 
-        if self.theta > 0.1: #platform tilting
-            self.vel_x += self.gravity*(np.sin(self.theta)**2)*self.dt
-            self.vel_z += self.gravity*np.sin(self.theta)*np.cos(self.theta)*self.dt
- 
-            x+=(self.vel_x**2)/(2*self.gravity*(np.sin(self.theta)**2))
-            z+=(self.vel_z**2)/(2*self.gravity*np.sin(self.theta)*np.cos(self.theta))
- 
-            if (self.base_coordinates[0]-x)>= self.radius:
+    
+        # Platform tilting / sliding
+        if self.theta > 0.1:  # platform tilting
+            self.vel_x += self.gravity * (np.sin(self.theta) ** 2) * self.dt
+            self.vel_z += self.gravity * np.sin(self.theta) * np.cos(self.theta) * self.dt
+    
+            x += (self.vel_x ** 2) / (2 * self.gravity * (np.sin(self.theta) ** 2))
+            z += (self.vel_z ** 2) / (2 * self.gravity * np.sin(self.theta) * np.cos(self.theta))
+    
+            # Stop when it slides off
+            if (self.base_coordinates[0] - x) >= self.radius:
                 self.vel_x = 0.0
-                self.vel_z = self.gravity*self.dt
- 
-                if z<=0.0:                   
+                self.vel_z = self.gravity * self.dt
+                if z <= 0.0:
                     z = 0.0
                     self.vel_z = 0.0
- 
-                    self.brick = (x,y,z)
-
+                self.brick = (x, y, z)
+            return
+    
+        # NEW SECTION: After landing — stick to the moving platform
+        if abs(z - self.height - 0.1) <= 0.05:
+            if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None:
+                # Follow the platform as it moves
+                x = self.base_coordinates[0]
+                y = self.base_coordinates[1]
+                z = self.height + 0.1
+                self.brick = (x, y, z)
             
            
             

@@ -148,7 +148,7 @@ class Arena(Node):
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
         self.world = World(brick=(x,y,z), gravity=self.gravity, radius=self.platform_radius, dt=0.1, height = self.platform_height, theta = self.tilt_angle, base_coordinates=self.base_coordinates)
-        #self.brick_visible = True
+        
         self.brick_state = "VISIBLE_IN_AIR"
         self.place_pub.publish(Bool(data=True))
         self.get_logger().info(f'Brick placed at x:{x}, y:{y}, z:{z}')         
@@ -174,9 +174,6 @@ class Arena(Node):
             self.tilt_angle = msg.tilt_angle  
             
 
-    """def slide_callback(self, msg:Bool):
-        if msg.data:
-            self.brick_state = "SLIDE"""
 
     def unreachable_callback(self, msg:Bool):        
         self.unreachable_flag = msg.data
@@ -244,44 +241,28 @@ class Arena(Node):
             self.base_link_y = t.transform.translation.y
             self.base_coordinates[0] = self.base_link_x
             self.base_coordinates[1] = self.base_link_y
+            self.world.base_coordinates = self.base_coordinates
             
         except TransformException:            
             return
+             
         
-
-        """
-        try:
-            platform_transform = self.tf_buffer.lookup_transform(
-                target_frame='odom',      
-                source_frame='platform_link', 
-                time=rclpy.time.Time()
-            )
-            quaternion = platform_transform.transform.rotation
-            matrix = [quaternion.x, quaternion.y, quaternion.z, quaternion.w]    
-            self.platform_to_brick_matrix = quaternion_matrix(matrix)
-            self.world.transformation_matrix = self.platform_to_brick_matrix
-
-        except TransformException:            
-            return"""
-        
-        if self.joint_angle is not None:
-            #self.get_logger().info(f"Cylinder-to-platform joint angle: {self.joint_angle:.3f} rad")
-        
+        if self.joint_angle is not None:          
             self.world.theta = self.joint_angle
 
         
-        if self.brick_state == "DROP" and self.unreachable_flag:
-            self.get_logger().info(f"4) state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+        if self.brick_state == "DROP" and self.unreachable_flag:            
             self.world.drop()    
             self.brick_state = 'DROP_COMPLETE'
     
         if self.brick_state == 'DROP' and not self.unreachable_flag:
-            self.get_logger().info(f"5)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+            
             self.world.drop_n_slide()
             if z >= self.platform_height + 0.1:
                 self.caught_pub.publish(Bool(data = False))
             else:
                 self.caught_pub.publish(Bool(data = True))
+                
                 
 
 
@@ -289,32 +270,6 @@ class Arena(Node):
             #self.brick_state = "DROP_N_SLIDE_COMPLETE"
 
 
-
-        """if self.base_link_x is not None and self.base_link_y is not None:
-            dist = math.sqrt((self.base_link_x - x)**2 + (self.base_link_y - y)**2)
-            if dist<=self.platform_radius and abs(self.platform_height - z) < 0.1:
-                self.drop = False
-                #z = self.platform_height      
-                x =  self.base_link_x 
-                y = self.base_link_y
-                self.world.brick = (x, y, z) 
-                self.brick_on_platform = True
-                
-            
-            if self.slide_flag:
-                # Allow world to slide
-                self.world.slide()
-
-                # Check if slide is complete
-                if not self.brick_on_platform and z < 0.05:
-                    x =  self.base_link_x 
-                    y = self.base_link_y
-                    x, y, z = self.world.brick
-                    self.world.brick = (x, y, 0.0)      # Snap z to ground                    
-                    self.slide_flag = False
-                    self.tilt_flag = False
-                    self.slide_complete_flag = True
-                    self.slide_complete_pub.publish(Bool(data=True))    """   
 
 
 
