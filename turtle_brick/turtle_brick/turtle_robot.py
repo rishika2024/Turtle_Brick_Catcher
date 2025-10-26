@@ -78,7 +78,7 @@ class TurtleRobot(Node):
         self.y = 0.0
         self.z = 1.6    
         self.wheel_radius = 0.5  
-        self.theta = 0.0  
+        
         self.tilt_angle = 0.0
         self.platform_height = 2.9
 
@@ -118,6 +118,9 @@ class TurtleRobot(Node):
     def tilt_callback(self, msg: Tilt):
         #self.get_logger().info(f'Given Tilt Angle: {msg.tilt_angle}')
         self.tilt_angle = msg.tilt_angle
+        if self.tilt_angle>0.0:
+            self.update()
+
         return 
 
     
@@ -145,7 +148,11 @@ class TurtleRobot(Node):
         
         self.joint_state.header.stamp = now.to_msg()
         self.joint_state.name = ['cylinder_to_platform', 'base_to_stem', 'stem_to_wheel']
-        self.joint_state.position = [self.platform, self.stem, self.wheel]          
+       # self.get_logger().info(f"input angle 1 = {self.tilt_angle}")
+
+        self.joint_state.position = [self.tilt_angle, self.stem, self.wheel]  
+        #self.get_logger().info(f"input angle 2 = {self.joint_state.position[0]}")
+        
     
         self.odom_trans.header.stamp = now.to_msg()
         self.odom.header.stamp = now.to_msg()

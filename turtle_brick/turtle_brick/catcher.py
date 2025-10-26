@@ -65,6 +65,7 @@ class Catcher(Node):
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
         self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
         self.caughtflag_sub = self.create_subscription(Bool, 'caught_flag', self.caught_callback, qos_profile=qos_profile)
+        self.ground_sub = self.create_subscription(Bool, 'ground_flag', self.caught_callback, qos_profile=qos_profile)
 
         #for transform_listener
         self.tf_buffer = Buffer()
@@ -144,16 +145,23 @@ class Catcher(Node):
             self.move_to_center(msg)
             return
         
-        if self.robo_state == "CENTRE":
-            self.robo_state = "TILTING"
-            self.tilt_platform(tilt_msg)           
-            
+        if self.robo_state == "MOVING_TO_CENTRE":
+            if self.brick_x is not None and self.brick_y is not None:
+                dist = math.sqrt((self.base_link_x - 8.0)**2 + (self.base_link_y - 8.0)**2)
+                if dist < 0.5:
+                    self.get_logger().info(f"{self.robo_state}")
+                    self.robo_state = "CENTRE" 
             return
         
-        if self.robo_state == "TILTING":
+        if self.robo_state == "CENTRE" and self.brick_state == "CAUGHT":
+            self.robo_state = "TILTING"
+            self.tilt_platform(tilt_msg)
+            return
+        
+        if self.robo_state == "TILTING" and self.brick_state == "COMPLETE":
             self.un_tilt_platform(tilt_msg)
             self.robo_state = "COMPLETE"
-            self.brick_state = "COMPLETE"
+            
             return
         
     def calculate_timing(self):
@@ -210,13 +218,7 @@ class Catcher(Node):
         msg.pose.position.y = 8.0
         #self.brick_state = "IDLE"                            
         self.robo_goal_pub.publish(msg)
-        self.robo_state = "MOVING_TO_CENTRE"
-
-        if self.brick_x is not None and self.brick_y is not None:
-            dist = math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2)
-            if dist < 0.3:
-                self.get_logger().info(f"Distance to centre: {dist}")
-                self.robo_state = "CENTRE"        
+        self.robo_state = "MOVING_TO_CENTRE"              
 
     def tilt_platform(self, tilt_msg:Tilt):        
         tilt_msg.tilt_angle = self.platform_angle                       
@@ -235,7 +237,11 @@ class Catcher(Node):
 
     def caught_callback(self, msg:Bool):
         if msg.data:
-            self.brick_state = "CAUGHT"          
+            self.brick_state = "CAUGHT" 
+
+    def ground_callback(self, msg:Bool):
+        if msg.data:
+            self.brick_state = "COMPLETE"          
     
     def place_callback(self, msg:Bool):
         if msg.data:

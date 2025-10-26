@@ -16,6 +16,6 @@ arena:
     wall_height: 1.0
     wall_thickness: 0.25
     wall_lenght: 11.08889    
-    gravity_accel: -5.0
+    gravity_accel: -9.8
 
 

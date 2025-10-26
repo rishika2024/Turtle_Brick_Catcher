@@ -74,7 +74,7 @@ class World:
         x, y, z = self.brick
     
         # Normal fall before contact
-        if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None and (z - self.height) > 0.1 and self.theta == 0.0:                 
+        if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None and (z - self.height) > 0.5 and self.theta == 0.0:                 
             self.vel_z += self.gravity * self.dt
             z += self.vel_z * self.dt 
                 
@@ -96,7 +96,7 @@ class World:
             z += (self.vel_z ** 2) / (2 * self.gravity * np.sin(self.theta) * np.cos(self.theta))
     
             # Stop when it slides off
-            if (self.base_coordinates[0] - x) >= self.radius:
+            if (((self.base_coordinates[0] - x)**2) + ((self.base_coordinates[1] - y)**2))>= self.radius:
                 self.vel_x = 0.0
                 self.vel_z = self.gravity * self.dt
                 if z <= 0.0:
@@ -106,7 +106,7 @@ class World:
             return
     
         # NEW SECTION: After landing — stick to the moving platform
-        if abs(z - self.height - 0.1) <= 0.05:
+        if abs(z - self.height) <= 0.3:
             if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None:
                 # Follow the platform as it moves
                 x = self.base_coordinates[0]

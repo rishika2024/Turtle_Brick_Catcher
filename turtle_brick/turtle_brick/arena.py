@@ -81,7 +81,8 @@ class Arena(Node):
         #publishers
         self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
         self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)
-        self.caught_pub = self.create_publisher(Bool, 'caught_flag', qos_profile=qos_profile)                  
+        self.caught_pub = self.create_publisher(Bool, 'caught_flag', qos_profile=qos_profile)          
+        self.ground_pub = self.create_publisher(Bool, 'ground_flag', qos_profile=qos_profile)          
 
         #subscribers
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
@@ -159,12 +160,12 @@ class Arena(Node):
     def drop_brick(self, request, response):
         if self.world == None:
             response.success = False
-            self.get_logger().info(f"1)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+            #self.get_logger().info(f"1)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             return response
         else:            
             self.brick_state = "DROP"
             self.drop_pub.publish(Bool(data=True))
-            self.get_logger().info(f"2)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+            #self.get_logger().info(f"2)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             response.success = True
             return response     
 
@@ -172,6 +173,8 @@ class Arena(Node):
         if abs(msg.tilt_angle) > 0.4:
             self.tilt_flag = True    
             self.tilt_angle = msg.tilt_angle  
+            self.world.theta = self.tilt_angle
+            self.get_logger().info(f"input angle 3= {self.world.theta}")
             
 
 
@@ -193,7 +196,7 @@ class Arena(Node):
         if self.world == None:
             return
         if self.brick_state == "VISIBLE_IN_AIR" or self.brick_state == "DROP":
-            self.get_logger().info(f"3)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+            #self.get_logger().info(f"3)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             x,y,z = self.world.brick
             brick = Marker()
             brick.header.frame_id = "world"
@@ -242,6 +245,7 @@ class Arena(Node):
             self.base_coordinates[0] = self.base_link_x
             self.base_coordinates[1] = self.base_link_y
             self.world.base_coordinates = self.base_coordinates
+            self.world.theta = self.tilt_angle
             
         except TransformException:            
             return
@@ -258,10 +262,25 @@ class Arena(Node):
         if self.brick_state == 'DROP' and not self.unreachable_flag:
             
             self.world.drop_n_slide()
+
+            #self.get_logger().info(f"x={x}, y={y}, z={z}")
             if z >= self.platform_height + 0.1:
                 self.caught_pub.publish(Bool(data = False))
             else:
                 self.caught_pub.publish(Bool(data = True))
+
+            if z < 0.1:
+                self.ground_pub.publish(Bool(data = True))
+            else:
+                self.ground_pub.publish(Bool(data = False))
+
+
+            
+            #self.get_logger().info(f"input angle 4= {self.world.theta}")
+
+            
+
+                
                 
                 
 

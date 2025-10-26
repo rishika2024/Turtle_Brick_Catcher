@@ -15,7 +15,8 @@ def generate_launch_description():
             executable='arena',
             name='arena',   
             output='screen' ,
-            arguments=['-d', rviz_config_file]         
+            arguments=['-d', rviz_config_file],
+                     
         )    
     
     turtle_include = launch.actions.IncludeLaunchDescription(
@@ -28,7 +29,8 @@ def generate_launch_description():
             executable='catcher',
             name='catcher',   
             output='screen' ,
-            arguments=['-d', rviz_config_file]         
+            arguments=['-d', rviz_config_file], 
+                  
         )    
 
     return LaunchDescription([            
