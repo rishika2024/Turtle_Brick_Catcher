@@ -79,7 +79,7 @@ class World:
             z += self.vel_z * self.dt 
                 
             if z <= self.height:
-                z = self.height + 0.1
+                z = self.height + 0.3
                 self.vel_z = 0.0
                 
             x = self.base_coordinates[0]            
@@ -106,7 +106,7 @@ class World:
             return
     
         # NEW SECTION: After landing — stick to the moving platform
-        if abs(z - self.height) <= 0.3:
+        if abs(z - self.height) <= 0.4:
             if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None:
                 # Follow the platform as it moves
                 x = self.base_coordinates[0]

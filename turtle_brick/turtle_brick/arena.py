@@ -257,17 +257,17 @@ class Arena(Node):
         
         if self.brick_state == "DROP" and self.unreachable_flag:            
             self.world.drop()    
-            self.brick_state = 'DROP_COMPLETE'
+            
     
         if self.brick_state == 'DROP' and not self.unreachable_flag:
             
             self.world.drop_n_slide()
 
             #self.get_logger().info(f"x={x}, y={y}, z={z}")
-            if z >= self.platform_height + 0.1:
-                self.caught_pub.publish(Bool(data = False))
-            else:
+            if (z - self.platform_height) <= 0.5:
                 self.caught_pub.publish(Bool(data = True))
+            else:
+                self.caught_pub.publish(Bool(data = False))
 
             if z < 0.4:
                 self.ground_pub.publish(Bool(data = True))

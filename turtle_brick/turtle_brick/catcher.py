@@ -137,12 +137,23 @@ class Catcher(Node):
             return
         
         if self.brick_state == "DROP":
-            self.move_to_brick(msg)
-            self.brick_state = "CAUGHT"
+            self.move_to_brick(msg) 
+            self.get_logger().info(f"robo {self.robo_state}, brick {self.brick_state}")           
+            return
+        
+        if self.robo_state == "MOVING_TO_BRICK":
+            dist = math.sqrt((self.base_link_x-self.brick_x)**2 + (self.base_link_y-self.brick_y)**2)
+            if dist < 0.3:
+                self.robo_state = "AT_BRICK_LOCATION"
+            return
+
+        if self.robo_state == "AT_BRICK_LOCATION" and self.brick_state == "CAUGHT":
+            self.robo_state = "CAUGHT"
             return
         
         if self.robo_state == "CAUGHT" and self.brick_state == "CAUGHT":
             self.move_to_center(msg)
+            self.get_logger().info(f"robo {self.robo_state}, brick {self.brick_state}")
             return
         
         if self.robo_state == "MOVING_TO_CENTRE":
@@ -185,7 +196,7 @@ class Catcher(Node):
             self.time_robot = distance / self.max_linear_speed           
             
             
-            if self.time_robot > self.time_brick:
+            if not (self.time_brick - self.time_robot) > 0.5:
                 self.show_unreachable_message()
                 self.unreachable_flag = True
                 self.unreachable(unreachable_msg)
@@ -205,11 +216,12 @@ class Catcher(Node):
                 # Go to brick's initial position when place was called
                 msg.pose.position.x = self.initial_brick_x
                 msg.pose.position.y = self.initial_brick_y 
-                self.brick_state = "MOVING_TO_BRICK"       
+                self.robo_state = "MOVING_TO_BRICK"       
 
-            self.robo_goal_pub.publish(msg)  
-            self.robo_state = "CAUGHT"
-            #self.brick_state = "CAUGHT"
+            self.robo_goal_pub.publish(msg)
+            """ if self.brick_state == "CAUGHT":                
+                self.robo_state = "CAUGHT"
+            #self.brick_state = "CAUGHT"""
    
 
     def move_to_center(self, msg:PoseStamped):   
