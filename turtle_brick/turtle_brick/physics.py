@@ -58,8 +58,8 @@ class World:
         z += 0.5*self.gravity*self.dt**2        
         self.vel_z+=self.gravity*self.dt
 
-        if z<=0.0:
-            z = 0.0
+        if z<=0.4:
+            z = 0.3
             self.vel_z = 0.0
 
         self.brick = (x,y,z)
@@ -99,8 +99,8 @@ class World:
             if (((self.base_coordinates[0] - x)**2) + ((self.base_coordinates[1] - y)**2))>= self.radius:
                 self.vel_x = 0.0
                 self.vel_z = self.gravity * self.dt
-                if z <= 0.0:
-                    z = 0.0
+                if z <= 0.4:
+                    z = 0.3
                     self.vel_z = 0.0
                 self.brick = (x, y, z)
             return

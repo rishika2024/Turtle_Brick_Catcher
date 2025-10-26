@@ -147,8 +147,8 @@ class Catcher(Node):
         
         if self.robo_state == "MOVING_TO_CENTRE":
             if self.brick_x is not None and self.brick_y is not None:
-                dist = math.sqrt((self.base_link_x - 8.0)**2 + (self.base_link_y - 8.0)**2)
-                if dist < 0.5:
+                dist = math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2)
+                if dist < 0.3:
                     self.get_logger().info(f"{self.robo_state}")
                     self.robo_state = "CENTRE" 
             return
@@ -214,8 +214,8 @@ class Catcher(Node):
 
     def move_to_center(self, msg:PoseStamped):   
         
-        msg.pose.position.x = 8.0
-        msg.pose.position.y = 8.0
+        msg.pose.position.x = self.centre_x
+        msg.pose.position.y = self.centre_y
         #self.brick_state = "IDLE"                            
         self.robo_goal_pub.publish(msg)
         self.robo_state = "MOVING_TO_CENTRE"              

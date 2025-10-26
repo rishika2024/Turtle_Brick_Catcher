@@ -269,7 +269,7 @@ class Arena(Node):
             else:
                 self.caught_pub.publish(Bool(data = True))
 
-            if z < 0.1:
+            if z < 0.4:
                 self.ground_pub.publish(Bool(data = True))
                 """self.world.vel_x = 0.0"""
             else:
