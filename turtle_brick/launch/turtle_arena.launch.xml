@@ -1,0 +1,28 @@
+<launch>
+    <!-- Define RViz config path -->
+    <arg name="rviz_config_file" default="$(find-pkg-share turtle_brick)/rviz/arena.rviz"/>
+
+    <!-- Arena Node -->
+    <node
+        pkg="turtle_brick"
+        exec="arena"
+        name="arena"
+        output="screen">
+        <arg name="display_config" value="$(arg rviz_config_file)"/>
+    </node>
+
+    <!-- Include run_turtle.launch.py -->
+    <include file="$(find-pkg-share turtle_brick)/launch/run_turtle.launch.py">
+        <arg name="use_jsp" value="none"/>
+        <arg name="rviz_config" value="false"/>
+    </include>
+
+    <!-- Catcher Node -->
+    <node
+        pkg="turtle_brick"
+        exec="catcher"
+        name="catcher"
+        output="screen">
+        <arg name="display_config" value="$(arg rviz_config_file)"/>
+    </node>
+</launch>
