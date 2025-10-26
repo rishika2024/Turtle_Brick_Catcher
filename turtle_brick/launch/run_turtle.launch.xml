@@ -1,0 +1,26 @@
+<launch>
+    <!-- Declare Launch Argument -->
+    <arg name="gui" default="False" doc="This is a flag for joint_state_publisher_gui"/>
+
+    <!-- Turtle Robot Node -->
+    <node
+        pkg="turtle_brick"
+        exec="turtle_robot"
+        name="turtle_robot"
+        output="screen" />
+
+    <!-- Turtlesim Node -->
+    <node
+        pkg="turtlesim"
+        exec="turtlesim_node"
+        name="turtlesim"
+        output="screen">
+        <param name="holonomic" value="true"/>
+    </node>
+
+    <!-- Include Another Launch File -->
+    <include file="$(find-pkg-share turtle_brick)/launch/show_turtle.launch.py">
+        <arg name="use_jsp" value="none"/>
+        <arg name="rviz_config" value="true"/>
+    </include>
+</launch>

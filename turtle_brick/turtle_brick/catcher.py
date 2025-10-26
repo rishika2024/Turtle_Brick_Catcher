@@ -64,6 +64,7 @@ class Catcher(Node):
         #subscriber
         self.drop_flag_sub = self.create_subscription(Bool, 'drop_flag', self.drop_callback, qos_profile=qos_profile)
         self.place_flag_sub = self.create_subscription(Bool, 'place_flag', self.place_callback, qos_profile=qos_profile)
+        self.caughtflag_sub = self.create_subscription(Bool, 'caught_flag', self.caught_callback, qos_profile=qos_profile)
 
         #for transform_listener
         self.tf_buffer = Buffer()
@@ -91,7 +92,7 @@ class Catcher(Node):
 
         #state        
         self.robo_state = "IDLE" # IDLE, MOVE_TO_CENTER, MOVE_TO_BRICK, TILTING, CENTRE, COMPLETE
-        self.brick_state = "IDLE" # DROP PLACE
+        self.brick_state = "IDLE" # DROP PLACE CAUGHT
 
             
             
@@ -136,9 +137,10 @@ class Catcher(Node):
         
         if self.brick_state == "DROP":
             self.move_to_brick(msg)
+            self.brick_state = "CAUGHT"
             return
         
-        if self.robo_state == "CAUGHT":
+        if self.robo_state == "CAUGHT" and self.brick_state == "CAUGHT":
             self.move_to_center(msg)
             return
         
@@ -205,14 +207,16 @@ class Catcher(Node):
 
     def move_to_center(self, msg:PoseStamped):   
         
-        msg.pose.position.x = self.centre_x
-        msg.pose.position.y = self.centre_y 
+        msg.pose.position.x = 8.0
+        msg.pose.position.y = 8.0
         #self.brick_state = "IDLE"                            
         self.robo_goal_pub.publish(msg)
         self.robo_state = "MOVING_TO_CENTRE"
 
         if self.brick_x is not None and self.brick_y is not None:
-            if math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2) < 0.1:
+            dist = math.sqrt((self.base_link_x - self.centre_x)**2 + (self.base_link_y - self.centre_y)**2)
+            if dist < 0.3:
+                self.get_logger().info(f"Distance to centre: {dist}")
                 self.robo_state = "CENTRE"        
 
     def tilt_platform(self, tilt_msg:Tilt):        
@@ -225,17 +229,14 @@ class Catcher(Node):
             self.tilt_pub.publish(tilt_msg)  
             
 
-        
-    """def slide_brick(self, slide_msg:Bool):
-        if self.robo_state == "TILTING" :           
-            self.brick_state = "SLIDE" 
-            if self.brick_state == "SLIDE":
-                slide_msg.data = True        
-        self.slide_pub.publish(slide_msg)  """   
 
     def drop_callback(self, msg:Bool):
         if msg.data:
-            self.brick_state = "DROP"            
+            self.brick_state = "DROP"   
+
+    def caught_callback(self, msg:Bool):
+        if msg.data:
+            self.brick_state = "CAUGHT"          
     
     def place_callback(self, msg:Bool):
         if msg.data:

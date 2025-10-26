@@ -22,6 +22,8 @@ from ament_index_python.packages import get_package_share_directory
 from builtin_interfaces.msg import Duration
 from turtle_brick_interfaces.msg import Tilt
 
+from sensor_msgs.msg import JointState
+
 #ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
 #ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 5.0, y: 5.0, z: 5.0}}"
 #
@@ -78,12 +80,15 @@ class Arena(Node):
 
         #publishers
         self.drop_pub = self.create_publisher(Bool, 'drop_flag', qos_profile=qos_profile)
-        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)                  
+        self.place_pub = self.create_publisher(Bool, 'place_flag', qos_profile=qos_profile)
+        self.caught_pub = self.create_publisher(Bool, 'caught_flag', qos_profile=qos_profile)                  
 
         #subscribers
         self.tilt_sub = self.create_subscription(Tilt, 'tilt', self.tilt_callback, qos_profile=qos_profile) 
         #self.slide_sub = self.create_subscription(Bool, 'slide', self.slide_callback, qos_profile=qos_profile)
         self.unreachable_sub = self.create_subscription(Bool, 'unreachable', self.unreachable_callback, qos_profile=qos_profile)
+        self.jointstates_sub = self.create_subscription(JointState, 'joint_states', self.joint_state_callback, qos_profile=qos_profile)
+            
 
         #flags
         self.slide_complete_flag = False        
@@ -100,7 +105,12 @@ class Arena(Node):
         #Initializing Values
         self.base_link_x=None
         self.base_link_y=None     
-        self.forward_vector = np.array([0.0, 0.0, 1.0]) 
+        self.cylinder_angle = None
+        self.cylinder_position = None
+        self.base_coordinates = [None, None]
+        self.tilt_angle = 0.0
+        self.joint_angle = None
+
 
         #Display Wall Markers
         self.publish_arena()      
@@ -137,7 +147,7 @@ class Arena(Node):
 
     def place_brick(self, request, response):  
         (x,y,z) = (request.place.x, request.place.y, request.place.z)
-        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=self.platform_radius, dt=0.1) 
+        self.world = World(brick=(x,y,z), gravity=self.gravity, radius=self.platform_radius, dt=0.1, height = self.platform_height, theta = self.tilt_angle, base_coordinates=self.base_coordinates)
         #self.brick_visible = True
         self.brick_state = "VISIBLE_IN_AIR"
         self.place_pub.publish(Bool(data=True))
@@ -160,7 +170,9 @@ class Arena(Node):
 
     def tilt_callback(self, msg:Tilt):
         if abs(msg.tilt_angle) > 0.4:
-            self.tilt_flag = True       
+            self.tilt_flag = True    
+            self.tilt_angle = msg.tilt_angle  
+            
 
     """def slide_callback(self, msg:Bool):
         if msg.data:
@@ -168,6 +180,14 @@ class Arena(Node):
 
     def unreachable_callback(self, msg:Bool):        
         self.unreachable_flag = msg.data
+
+    def joint_state_callback(self, msg: JointState):
+        try:
+            idx = msg.name.index('cylinder_to_platform')
+            self.joint_angle = msg.position[idx]
+        except ValueError:
+            # Joint not found in this message
+            return
                 
     
     def update(self):
@@ -222,10 +242,14 @@ class Arena(Node):
             )
             self.base_link_x = t.transform.translation.x
             self.base_link_y = t.transform.translation.y
+            self.base_coordinates[0] = self.base_link_x
+            self.base_coordinates[1] = self.base_link_y
             
         except TransformException:            
             return
+        
 
+        """
         try:
             platform_transform = self.tf_buffer.lookup_transform(
                 target_frame='odom',      
@@ -238,7 +262,13 @@ class Arena(Node):
             self.world.transformation_matrix = self.platform_to_brick_matrix
 
         except TransformException:            
-            return
+            return"""
+        
+        if self.joint_angle is not None:
+            #self.get_logger().info(f"Cylinder-to-platform joint angle: {self.joint_angle:.3f} rad")
+        
+            self.world.theta = self.joint_angle
+
         
         if self.brick_state == "DROP" and self.unreachable_flag:
             self.get_logger().info(f"4) state = {self.brick_state}, unreachable = {self.unreachable_flag}")
@@ -248,9 +278,15 @@ class Arena(Node):
         if self.brick_state == 'DROP' and not self.unreachable_flag:
             self.get_logger().info(f"5)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
             self.world.drop_n_slide()
-            self.get_logger().info(f"tf matrix {self.world.transformation_matrix}")
+            if z >= self.platform_height + 0.1:
+                self.caught_pub.publish(Bool(data = False))
+            else:
+                self.caught_pub.publish(Bool(data = True))
+                
 
-            self.brick_state = "DROP_N_SLIDE_COMPLETE"
+
+
+            #self.brick_state = "DROP_N_SLIDE_COMPLETE"
 
 
 

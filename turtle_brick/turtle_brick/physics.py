@@ -2,7 +2,7 @@
 
 class World:
 
-    def __init__(self, brick, gravity, radius, dt, transformation_matrix = None):
+    def __init__(self, brick, gravity, radius, dt, height, theta, base_coordinates = []):
         """
         Initialize the world.
 
@@ -20,8 +20,11 @@ class World:
         self.radius = radius
         self.dt = dt
         self.vel_z = 0.0
-        self.transformation_matrix = transformation_matrix
+        self.height = height
         self.vel_x = 0.0
+        self.theta = theta
+        self.base_coordinates = base_coordinates
+
         
      
 
@@ -69,27 +72,36 @@ class World:
  
         x,y,z = self.brick
  
-        translation = self.transformation_matrix[0:3, 3]
+        """translation = self.transformation_matrix[0:3, 3]
         rotation = self.transformation_matrix[:3, :3]
  
-        theta = np.arccos((np.trace(rotation) - 1) / 2)
+        theta = np.arccos((np.trace(rotation) - 1) / 2)"""
  
-        if self.transformation_matrix is None or translation[2] >= 0.3:                 
-            self.vel_z+=self.gravity*self.dt
-            z+= (self.vel_z**2)/(2*self.gravity)
+        if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None and (z-self.height)>0.1 and self.theta == 0.0:                 
+            self.vel_z += self.gravity * self.dt  # update velocity
+            z += self.vel_z * self.dt 
             
+            
+            if z <= self.height:
+                z = self.height+0.1
+                self.vel_z = 0.0
+            
+            x = self.base_coordinates[0]            
+            y = self.base_coordinates[1]
+
+
             self.brick = (x,y,z)
 
             return
  
-        if theta > 0.1: #platform tilting
-            self.vel_x += self.gravity*(np.sin(theta)**2)*self.dt
-            self.vel_z += self.gravity*np.sin(theta)*np.cos(theta)*self.dt
+        if self.theta > 0.1: #platform tilting
+            self.vel_x += self.gravity*(np.sin(self.theta)**2)*self.dt
+            self.vel_z += self.gravity*np.sin(self.theta)*np.cos(self.theta)*self.dt
  
-            x+=(self.vel_x**2)/(2*self.gravity*(np.sin(theta)**2))
-            z+=(self.vel_z**2)/(2*self.gravity*np.sin(theta)*np.cos(theta))
+            x+=(self.vel_x**2)/(2*self.gravity*(np.sin(self.theta)**2))
+            z+=(self.vel_z**2)/(2*self.gravity*np.sin(self.theta)*np.cos(self.theta))
  
-            if np.linalg.norm(translation) >= self.radius:
+            if (self.base_coordinates[0]-x)>= self.radius:
                 self.vel_x = 0.0
                 self.vel_z = self.gravity*self.dt
  
@@ -97,7 +109,7 @@ class World:
                     z = 0.0
                     self.vel_z = 0.0
  
-        self.brick = (x,y,z)
+                    self.brick = (x,y,z)
 
             
            
