@@ -54,7 +54,7 @@ class Arena(Node):
         #timer        
         qos_profile = QoSProfile(depth=10)        
         self.last_time = self.get_clock().now()        
-        self.timer_update = self.create_timer(1/250, self.update)
+        self.timer_update = self.create_timer(1/100, self.update)
 
         #maker publisher
         self.marker_wall_pub = self.create_publisher(MarkerArray, 'wall_marker_array', qos_profile)
