@@ -1,40 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <launch>
-    <!-- Launch Arguments -->
-    <arg name="use_jsp" default="gui" doc="Choose 'gui', 'jsp', or 'none' for joint state publisher mode."/>
-    <arg name="rviz_config" default="true" doc="Choose 'true' or 'false' depending on if you want rviz to be displayed"/>
+    <!-- Launch arguments -->
+    <arg name="use_jsp" default="gui" description="Choose 'gui', 'jsp', or 'none' for joint state publisher mode." />
+    <arg name="rviz_config" default="true" description="Choose 'true' or 'false' depending on if you want rviz to be displayed" />
 
-    <!-- Robot Description -->
-    <param name="robot_description" command="$(find xacro)/xacro $(find-pkg-share turtle_brick)/urdf/turtle.urdf.xacro"/>
+    <!-- Robot description from xacro -->
+    <let name="robot_description" value="$(command 'xacro $(find-pkg-share turtle_brick)/urdf/turtle.urdf.xacro')" />
 
-    <!-- Robot State Publisher Node -->
+    <!-- Core nodes -->
+    
+    <!-- Robot State Publisher -->
     <node pkg="robot_state_publisher" exec="robot_state_publisher" output="screen">
-        <param name="robot_description" command="$(find xacro)/xacro $(find-pkg-share turtle_brick)/urdf/turtle.urdf.xacro"/>
+        <param name="robot_description" value="$(var robot_description)" />
     </node>
 
-    <!-- Joint State Publisher GUI Node (if use_jsp=gui) -->
-    <node
-        pkg="joint_state_publisher_gui"
-        exec="joint_state_publisher_gui"
-        name="joint_state_publisher_gui"
-        if="$(eval arg('use_jsp') == 'gui')"
-        output="screen"/>
+    <!-- Group for joint state publishers with conditions -->
+    <group if="$(eval &quot;'$(var use_jsp)' == 'gui'&quot;)">
+        <node pkg="joint_state_publisher_gui" exec="joint_state_publisher_gui" name="joint_state_publisher_gui" />
+    </group>
 
-    <!-- Joint State Publisher Node (if use_jsp=jsp) -->
-    <node
-        pkg="joint_state_publisher"
-        exec="joint_state_publisher"
-        name="joint_state_publisher"
-        if="$(eval arg('use_jsp') == 'jsp')"
-        output="screen"/>
+    <group if="$(eval &quot;'$(var use_jsp)' == 'jsp'&quot;)">
+        <node pkg="joint_state_publisher" exec="joint_state_publisher" name="joint_state_publisher" />
+    </group>
 
-    <!-- RViz Node (if rviz_config=true) -->
-    <node
-        pkg="rviz2"
-        exec="rviz2"
-        name="rviz2"
-        output="screen"
-        if="$(eval arg('rviz_config') == 'true')">
-        <arg name="display_config" value="$(find-pkg-share turtle_brick)/rviz/turtle_robot.rviz"/>
-        <remap from="__params" to="$(arg display_config)"/>
-    </node>
+    <!-- RViz2 with condition -->
+    <group if="$(eval &quot;'$(var rviz_config)' == 'true'&quot;)">
+        <node pkg="rviz2" exec="rviz2" name="rviz2" output="screen"
+              args="-d $(find-pkg-share turtle_brick)/rviz/turtle_robot.rviz" />
+    </group>
 </launch>
