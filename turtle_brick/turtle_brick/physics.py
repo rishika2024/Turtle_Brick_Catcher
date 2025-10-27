@@ -104,8 +104,8 @@ class World:
                     self.vel_z = 0.0
                 self.brick = (x, y, z)
             return
-    
-        # NEW SECTION: After landing — stick to the moving platform
+############################## Begin_Citation [8]  ###############################
+        # After landing — stick to the moving platform
         if abs(z - self.height) <= 0.4:
             if self.base_coordinates[0] is not None and self.base_coordinates[1] is not None:
                 # Follow the platform as it moves
@@ -113,6 +113,7 @@ class World:
                 y = self.base_coordinates[1]
                 z = self.height + 0.1
                 self.brick = (x, y, z)
+############################## End_Citation [8]  ###############################
             
            
             
