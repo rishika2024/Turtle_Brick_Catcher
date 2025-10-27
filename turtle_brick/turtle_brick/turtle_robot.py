@@ -175,7 +175,9 @@ class TurtleRobot(Node):
             dx = self.target_x - self.current_pose.x
             dy = self.target_y - self.current_pose.y
             distance = math.hypot(dx, dy)
+            ######################### Begin_Citation [8] ########################## # noqa: E26
             self.target_angle = math.atan2(dy, dx)
+            ######################### Begin_Citation [8] ########################## # noqa: E26
 
             if distance < self.tolerance:
                 self.goal_active = False
