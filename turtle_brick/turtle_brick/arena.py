@@ -24,10 +24,6 @@ from turtle_brick_interfaces.msg import Tilt
 
 from sensor_msgs.msg import JointState
 
-#ros2 topic pub /goal_pose geometry_msgs/msg/PoseStamped "{header: {frame_id: 'odom'}, pose: {position: {x: 2.0, y: 3.0}}}" --once
-#ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 5.0, y: 5.0, z: 5.0}}"
-
-
 
 class Arena(Node):
 
@@ -93,8 +89,7 @@ class Arena(Node):
 
         #flags
         self.slide_complete_flag = False        
-        self.brick_on_platform = False
-        #self.slide_flag = False        
+        self.brick_on_platform = False              
         self.tilt_flag = False
         self.drop = False
         self.brick_visible = False
@@ -160,12 +155,12 @@ class Arena(Node):
     def drop_brick(self, request, response):
         if self.world == None:
             response.success = False
-            #self.get_logger().info(f"1)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+            
             return response
         else:            
             self.brick_state = "DROP"
             self.drop_pub.publish(Bool(data=True))
-            #self.get_logger().info(f"2)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+            
             response.success = True
             return response     
 
@@ -195,8 +190,7 @@ class Arena(Node):
         
         if self.world == None:
             return
-        if self.brick_state == "VISIBLE_IN_AIR" or self.brick_state == "DROP":
-            #self.get_logger().info(f"3)brick state = {self.brick_state}, unreachable = {self.unreachable_flag}")
+        if self.brick_state == "VISIBLE_IN_AIR" or self.brick_state == "DROP":            
             x,y,z = self.world.brick
             brick = Marker()
             brick.header.frame_id = "world"
@@ -263,7 +257,7 @@ class Arena(Node):
             
             self.world.drop_n_slide()
 
-            #self.get_logger().info(f"x={x}, y={y}, z={z}")
+            
             if (z - self.platform_height) <= 0.5:
                 self.caught_pub.publish(Bool(data = True))
             else:
@@ -271,29 +265,11 @@ class Arena(Node):
 
             if z < 0.4:
                 self.ground_pub.publish(Bool(data = True))
-                """self.world.vel_x = 0.0"""
+               
             else:
                 self.ground_pub.publish(Bool(data = False))
 
 
-            
-            #self.get_logger().info(f"input angle 4= {self.world.theta}")
-
-            
-
-                
-                
-                
-
-
-
-            #self.brick_state = "DROP_N_SLIDE_COMPLETE"
-
-
-
-
-
- 
 def main(args=None):
     rclpy.init(args=args)            
     node = Arena()                    
