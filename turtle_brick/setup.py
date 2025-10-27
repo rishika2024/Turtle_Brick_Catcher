@@ -21,6 +21,7 @@ setup(
         ('share/' + package_name + '/rviz', ['rviz/turtle_robot.rviz']),
         ('share/' + package_name + '/rviz', ['rviz/arena.rviz']),
         ('share/' + package_name + '/config', ['config/turtle.yaml']),
+        ('share/' + package_name + '/test', ['test/test_brick_launch.py']),
     ],
    
     install_requires=['setuptools'],
