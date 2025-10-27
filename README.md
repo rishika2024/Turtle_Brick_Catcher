@@ -3,17 +3,15 @@
 ME495 Embedded Systems Homework 2
 Author: Rishika Bera
 
-'This project simulates a turtle robot catching a falling brick using ROS 2 and turtlesim. It includes a URDF/Xacro robot model visualized in RViz2, custom interfaces, and nodes for control and physics simulation.
+This project simulates a turtle robot catching a falling brick using ROS 2 and turtlesim. It includes a URDF/Xacro robot model visualized in RViz2, custom interfaces, and nodes for control and physics simulation.
 
 turtle_brick — main package containing the robot model, configuration, physics, and control nodes.
 
 turtle_brick_interfaces — defines custom message (Tilt) and service (Place) types.
 
 The robot publishes joint states, odometry, TFs, and drives toward goal poses while controlling a tilting platform.
-
 The arena node simulates gravity and renders walls and the falling brick; the catcher node moves the turtle to catch or report unreachable bricks.
-
-Launch files visualize the robot, run the full simulation, and integrate all nodes.'
+Launch files visualize the robot, run the full simulation, and integrate all nodes.
 
 ## Quickstart
 1. Use `ros2 launch turtle_brick turtle_arena use_jsp:=none rviz_config:=true` to start the arena and turtle simulation
