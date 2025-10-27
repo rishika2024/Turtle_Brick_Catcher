@@ -261,7 +261,7 @@ class Catcher(Node):
             tilt_msg.tilt_angle = 0.0
             self.tilt_pub.publish(tilt_msg)
 
-    # --- Callbacks for flags ---
+    # flag callbacks
 
     def drop_callback(self, msg: Bool):
         """Set brick state to DROP when drop flag is received."""
