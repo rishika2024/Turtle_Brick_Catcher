@@ -1,30 +1,27 @@
 import math
 import os
+from math import cos, sin
+
 import yaml
-from math import sin, cos
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
-from geometry_msgs.msg import (
-    Quaternion,
-    Twist,
-    PoseStamped,
-)
+from geometry_msgs.msg import PoseStamped, Quaternion, Twist
 from sensor_msgs.msg import JointState
 from tf2_ros import TransformBroadcaster, TransformStamped
-from turtlesim_msgs.msg import Pose
 from turtle_brick_interfaces.msg import Tilt
 from nav_msgs.msg import Odometry
 from ament_index_python.packages import get_package_share_directory
+from turtlesim_msgs.msg import Pose
 
 
 class TurtleRobot(Node):
     """
     ROS 2 node bridging turtlesim with standard ROS interfaces.
 
-      -Publishes `joint_states`, `odom`, and TF transforms.
-      -Subscribes to turtlesim pose, goal poses, and tilt messages.
-      -Drives the simulated robot toward goals and updates state at 100 Hz.
+      - Publishes `joint_states`, `odom`, and TF transforms.
+      - Subscribes to turtlesim pose, goal poses, and tilt messages.
+      - Drives the simulated robot toward goals and updates state at 100 Hz.
     """
 
     def __init__(self):
@@ -131,7 +128,7 @@ class TurtleRobot(Node):
 
     def update(self):
         """
-        Main loop running at 100 Hz.
+        Run the main loop at 100 Hz.
 
         Updates joint states, publishes transforms, odometry,
         and velocity commands; drives toward goal if active.
@@ -220,15 +217,23 @@ def euler_to_quaternion(roll: float, pitch: float, yaw: float) -> Quaternion:
     Returns:
         geometry_msgs.msg.Quaternion: Equivalent quaternion.
     """
-    qx = sin(roll/2) * cos(pitch/2) * cos(yaw/2) - cos(roll/2) * sin(pitch/2) * sin(yaw/2)
-    qy = cos(roll/2) * sin(pitch/2) * cos(yaw/2) + sin(roll/2) * cos(pitch/2) * sin(yaw/2)
-    qz = cos(roll/2) * cos(pitch/2) * sin(yaw/2) - sin(roll/2) * sin(pitch/2) * cos(yaw/2)
-    qw = cos(roll/2) * cos(pitch/2) * cos(yaw/2) + sin(roll/2) * sin(pitch/2) * sin(yaw/2)
+    qx = sin(roll / 2) * cos(pitch / 2) * cos(yaw / 2) - cos(roll / 2) * sin(
+        pitch / 2
+    ) * sin(yaw / 2)
+    qy = cos(roll / 2) * sin(pitch / 2) * cos(yaw / 2) + sin(roll / 2) * cos(
+        pitch / 2
+    ) * sin(yaw / 2)
+    qz = cos(roll / 2) * cos(pitch / 2) * sin(yaw / 2) - sin(roll / 2) * sin(
+        pitch / 2
+    ) * cos(yaw / 2)
+    qw = cos(roll / 2) * cos(pitch / 2) * cos(yaw / 2) + sin(roll / 2) * sin(
+        pitch / 2
+    ) * sin(yaw / 2)
     return Quaternion(x=qx, y=qy, z=qz, w=qw)
 
 
 def main(args=None):
-    """Run the turtle_robot node."""
+    """Start the turtle_robot node."""
     rclpy.init(args=args)
     node = TurtleRobot()
     rclpy.spin(node)

@@ -1,36 +1,32 @@
 import os
-import math
 import yaml
-import numpy as np
+
 from ament_index_python.packages import get_package_share_directory
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
-from tf2_ros import (
-    TransformBroadcaster,
-    TransformStamped,
-    TransformException,
-)
+from tf2_ros import TransformBroadcaster, TransformException, TransformStamped
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 from std_msgs.msg import Bool
 from builtin_interfaces.msg import Duration
 from sensor_msgs.msg import JointState
+
 from turtle_brick_interfaces.msg import Tilt
-from turtle_brick_interfaces.srv import Place, Drop
+from turtle_brick_interfaces.srv import Drop, Place
 from turtle_brick.physics import World
 
 
 class Arena(Node):
     """
     ROS 2 node representing the arena where the brick falls and the turtle operates.
-    
-      -Publish visual markers for arena walls and the brick.
-      -Simulate brick physics using the `World` class.
-      -Manage TF frames for the brick and base_link.
-      -Provide services to place and drop the brick.
-      -Track events such as catching, reaching the ground, and unreachable states.
+
+    - Publish visual markers for arena walls and the brick.
+    - Simulate brick physics using the `World` class.
+    - Manage TF frames for the brick and base_link.
+    - Provide services to place and drop the brick.
+    - Track events such as catching, reaching the ground, and unreachable states.
     """
 
     def __init__(self):
@@ -123,7 +119,7 @@ class Arena(Node):
         self.unreachable_flag = False
 
         # Brick state
-        self.brick_state = "VISIBLE_IN_AIR"
+        self.brick_state = 'VISIBLE_IN_AIR'
 
         # Geometry / TF state
         self.base_link_x = None
@@ -138,17 +134,13 @@ class Arena(Node):
         self.publish_arena()
 
     def publish_arena(self):
-        """
-        Publish wall markers for the arena boundary.
-
-        Each wall is a green semi-transparent cube in RViz.
-        """
+        """Publish wall markers for the arena boundary."""
         walls_array = MarkerArray()
         for i in range(4):
             wall = Marker()
-            wall.header.frame_id = "world"
+            wall.header.frame_id = 'world'
             wall.header.stamp = self.get_clock().now().to_msg()
-            wall.ns = "arena"
+            wall.ns = 'arena'
             wall.id = i
             wall.type = Marker.CUBE
             wall.action = Marker.ADD
@@ -166,16 +158,7 @@ class Arena(Node):
         self.marker_wall_pub.publish(walls_array)
 
     def place_brick(self, request, response):
-        """
-        Handle the `/place` service call to spawn the brick.
-
-        Args:
-            request (Place.Request): Desired brick (x, y, z) coordinates.
-            response (Place.Response): Service response object.
-
-        Returns:
-            Place.Response: Result indicating success.
-        """
+        """Handle the `/place` service call to spawn the brick."""
         (x, y, z) = (request.place.x, request.place.y, request.place.z)
         self.world = World(
             brick=(x, y, z),
@@ -186,88 +169,58 @@ class Arena(Node):
             theta=self.tilt_angle,
             base_coordinates=self.base_coordinates,
         )
-        self.brick_state = "VISIBLE_IN_AIR"
+        self.brick_state = 'VISIBLE_IN_AIR'
         self.place_pub.publish(Bool(data=True))
         self.get_logger().info(f'Brick placed at x:{x}, y:{y}, z:{z}')
         response.success = True
         return response
 
     def drop_brick(self, request, response):
-        """
-        Handle the `/drop` service call to start the brick drop simulation.
-
-        Args:
-            request (Drop.Request): Drop trigger request.
-            response (Drop.Response): Service response object.
-
-        Returns:
-            Drop.Response: Indicates if drop started successfully.
-        """
+        """Handle the `/drop` service call to start the brick drop simulation."""
         if self.world is None:
             response.success = False
             return response
 
-        self.brick_state = "DROP"
+        self.brick_state = 'DROP'
         self.drop_pub.publish(Bool(data=True))
         response.success = True
         return response
 
     def tilt_callback(self, msg: Tilt):
-        """
-        React to tilt angle messages from the robot platform.
-
-        Args:
-            msg (turtle_brick_interfaces.msg.Tilt): Platform tilt message.
-        """
+        """React to tilt angle messages from the robot platform."""
         if abs(msg.tilt_angle) > 0.4:
             self.tilt_flag = True
             self.tilt_angle = msg.tilt_angle
             if self.world:
                 self.world.theta = self.tilt_angle
-            self.get_logger().info(f"Tilt angle updated: {self.tilt_angle:.3f}")
+            self.get_logger().info(f'Tilt angle updated: {self.tilt_angle:.3f}')
 
     def unreachable_callback(self, msg: Bool):
-        """
-        Receive unreachable flag from catcher node.
-
-        Args:
-            msg (std_msgs.msg.Bool): True if the brick is unreachable.
-        """
+        """Receive unreachable flag from catcher node."""
         self.unreachable_flag = msg.data
 
     def joint_state_callback(self, msg: JointState):
-        """
-        Extract the joint angle of the cylinder-to-platform joint.
-
-        Args:
-            msg (sensor_msgs.msg.JointState): Joint states from the robot.
-        """
+        """Extract the joint angle of the cylinder-to-platform joint."""
         try:
             idx = msg.name.index('cylinder_to_platform')
             self.joint_angle = msg.position[idx]
         except ValueError:
-            # Joint not found
             return
 
     def update(self):
-        """
-        Periodic update loop running at 100 Hz.
-
-        Publishes arena markers, updates brick transform and markers,
-        runs physics simulation, and updates contact states.
-        """
+        """Periodic update loop running at 100 Hz."""
         self.publish_arena()
 
         if self.world is None:
             return
 
         # Publish brick marker and TF
-        if self.brick_state in ("VISIBLE_IN_AIR", "DROP"):
+        if self.brick_state in ('VISIBLE_IN_AIR', 'DROP'):
             x, y, z = self.world.brick
             brick = Marker()
-            brick.header.frame_id = "world"
+            brick.header.frame_id = 'world'
             brick.header.stamp = self.get_clock().now().to_msg()
-            brick.ns = "brick"
+            brick.ns = 'brick'
             brick.id = 5
             brick.type = Marker.CUBE
             brick.action = Marker.ADD
@@ -285,8 +238,8 @@ class Arena(Node):
 
             transform = TransformStamped()
             transform.header.stamp = self.get_clock().now().to_msg()
-            transform.header.frame_id = "world"
-            transform.child_frame_id = "brick"
+            transform.header.frame_id = 'world'
+            transform.child_frame_id = 'brick'
             transform.transform.translation.x = x
             transform.transform.translation.y = y
             transform.transform.translation.z = z
@@ -313,7 +266,7 @@ class Arena(Node):
             self.world.theta = self.joint_angle
 
         # Physics updates
-        if self.brick_state == "DROP" and self.unreachable_flag:
+        if self.brick_state == 'DROP' and self.unreachable_flag:
             self.world.drop()
 
         if self.brick_state == 'DROP' and not self.unreachable_flag:
