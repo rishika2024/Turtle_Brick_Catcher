@@ -62,7 +62,7 @@ class TurtleRobot(unittest.TestCase):
                 rclpy.spin_once(self.node, timeout_sec=1)
             # Calculate intervals between consecutive messages
             
-            ######################### Begin_Citation [10] ########################## # noqa: E26
+            ######################### Begin_Citation [11] ########################## # noqa: E26
             if len(timestamps) < 2:
                 self.fail("Did not receive enough pose messages to measure frequency")
     
@@ -76,7 +76,7 @@ class TurtleRobot(unittest.TestCase):
             freq = 1.0 / avg_period
             print(f"Cmd publishing frequency: {freq:.2f} Hz")
 
-            ######################### Begin_Citation [10] ########################## # noqa: E26
+            ######################### Begin_Citation [11] ########################## # noqa: E26
     
             # Assert the frequency is within expected bounds
             self.assertGreater(freq, 105.0)
