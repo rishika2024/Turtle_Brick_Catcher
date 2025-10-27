@@ -22,9 +22,9 @@ class TurtleRobot(Node):
     """
     ROS 2 node bridging turtlesim with standard ROS interfaces.
 
-    Publishes `joint_states`, `odom`, and TF transforms.
-    Subscribes to turtlesim pose, goal poses, and tilt messages.
-    Drives the simulated robot toward goals and updates state at 100 Hz.
+      -Publishes `joint_states`, `odom`, and TF transforms.
+      -Subscribes to turtlesim pose, goal poses, and tilt messages.
+      -Drives the simulated robot toward goals and updates state at 100 Hz.
     """
 
     def __init__(self):

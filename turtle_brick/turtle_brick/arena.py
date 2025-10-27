@@ -26,11 +26,11 @@ class Arena(Node):
     """
     ROS 2 node representing the arena where the brick falls and the turtle operates.
     
-    Publish visual markers for arena walls and the brick.
-    Simulate brick physics using the `World` class.
-    Manage TF frames for the brick and base_link.
-    Provide services to place and drop the brick.
-    Track events such as catching, reaching the ground, and unreachable states.
+      -Publish visual markers for arena walls and the brick.
+      -Simulate brick physics using the `World` class.
+      -Manage TF frames for the brick and base_link.
+      -Provide services to place and drop the brick.
+      -Track events such as catching, reaching the ground, and unreachable states.
     """
 
     def __init__(self):
