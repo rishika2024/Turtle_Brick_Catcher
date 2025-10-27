@@ -91,7 +91,7 @@ class World:
                 self.brick = (x, y, z)
             return
 
-        ############################## Begin_Citation [8] ###############################
+        ######################### Begin_Citation [8] ########################## # noqa: E26
         # After landing — stick to the moving platform
         if abs(z - self.height) <= 0.4:
             if (
@@ -103,4 +103,4 @@ class World:
                 y = self.base_coordinates[1]
                 z = self.height + 0.1
                 self.brick = (x, y, z)
-        ############################## End_Citation [8] ###############################
+        ######################### End_Citation [8] ########################## # noqa: E26
