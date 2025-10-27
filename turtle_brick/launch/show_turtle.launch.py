@@ -12,7 +12,7 @@ import yaml
 def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')
     xacroModelPath = os.path.join(pkgPath, 'urdf/turtle.urdf.xacro')
-    rviz_config_file = os.path.join(pkgPath, 'rviz/turtle_robot.rviz')
+    rviz_config_file = os.path.join(pkgPath, 'rviz/arena.rviz')
     #config_path = os.path.join(pkgPath, 'config/turtle_config.yaml')
 
 

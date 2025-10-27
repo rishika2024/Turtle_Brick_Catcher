@@ -31,20 +31,13 @@ def generate_launch_description():
                   
         )    
     
-    rviz_node = launch_ros.actions.Node(
-        package='rviz2',
-        executable='rviz2',
-        name='rviz2',
-        output='screen',
-        arguments=['-d', rviz_config_file], 
-    )
+ 
     
-
     return LaunchDescription([            
             
             arena_node,
             turtle_include,    
             catcher_node, 
-            rviz_node     
+                
               
         ])
