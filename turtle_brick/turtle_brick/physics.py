@@ -1,4 +1,6 @@
+
 class World:
+
     def __init__(self, brick, gravity, radius, dt, height, theta, base_coordinates=[]):
         """Initialize the world.
 
