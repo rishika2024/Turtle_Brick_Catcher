@@ -11,6 +11,7 @@ import rclpy
 import launch_ros.actions
 import launch_testing
 import time
+import pytest
 
 from geometry_msgs.msg import Twist
 
@@ -31,7 +32,7 @@ def generate_test_description():
                 period=0.5, actions=[launch_testing.actions.ReadyToTest()]),
         ) 
     )
-
+@launch_testing.post_shutdown_test()
 class TurtleRobot(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -79,8 +80,8 @@ class TurtleRobot(unittest.TestCase):
             ######################### Begin_Citation [11] ########################## # noqa: E26
     
             # Assert the frequency is within expected bounds
-            self.assertGreater(freq, 105.0)
-            self.assertLess(freq, 95.0)
+            self.assertGreater(freq, 95.0)
+            self.assertLess(freq, 105.0)
         
         finally:        
             self.node.destroy_subscription(sub)
