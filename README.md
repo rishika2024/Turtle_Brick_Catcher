@@ -3,16 +3,13 @@
 ME495 Embedded Systems Homework 2
 Author: Rishika Bera
 
-This project simulates a turtle robot catching a falling brick using ROS 2 and turtlesim. It includes a URDF/Xacro robot model visualized in RViz2, custom interfaces, and nodes for control and physics simulation.
-
-turtle_brick — main package containing the robot model, configuration, physics, and control nodes.
-
-turtle_brick_interfaces — defines custom message (Tilt) and service (Place) types.
-
-The robot publishes joint states, odometry, TFs, and drives toward goal poses while controlling a tilting platform.
-The arena node simulates gravity and renders walls and the falling brick; the catcher node moves the turtle to catch or report unreachable bricks.
-Launch files visualize the robot, run the full simulation, and integrate all nodes.
-
+This project simulates a turtle robot catching a falling brick using ROS 2 and turtlesim.
+The `turtle_brick package` defines the robot model, configuration, control, and simulation logic.
+The `turtle_brick_interfaces` package provides custom message (`Tilt`) and service (`Place`) types.
+The arena node simulates the environment — including the walls and falling brick — and publishes their positions and markers.
+The physics module models the brick’s motion under gravity, independent of ROS.
+The catcher node implements the catch logic: deciding if the brick is reachable, moving the turtle to intercept it, and tilting the platform to dump it after catching.
+Launch files visualize the setup in RViz2 and run the full simulation.
 ## Quickstart
 1. Use `ros2 launch turtle_brick turtle_arena use_jsp:=none rviz_config:=true` to start the arena and turtle simulation
 2. Use `ros2 service call /place turtle_brick_interfaces/srv/Place "{place: {x: 6.0, y: 6.0, z: 7.0}}"` to place a brick and `ros2 service call /drop turtle_brick_interfaces/srv/Drop`
