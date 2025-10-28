@@ -9,6 +9,7 @@
 [9] https://chatgpt.com/share/68e9bc5a-1e38-8006-8053-0efded24b7d4
 [10] https://chatgpt.com/share/68ff75d2-8468-8006-aa6b-bbe95023ad22
 [11] https://chatgpt.com/share/68ffc3be-eacc-8006-8503-d986a87d8a28
+[12] https://chat.deepseek.com/share/6yrb3u1ogw1uv6lws5 [this conversation tells to calculate the timing of catching the brick in a separate function and not in the update function]
 
 
 
