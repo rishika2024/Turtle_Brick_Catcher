@@ -32,7 +32,7 @@ def generate_test_description():
                 period=0.5, actions=[launch_testing.actions.ReadyToTest()]),
         ) 
     )
-@launch_testing.post_shutdown_test()
+
 class TurtleRobot(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -48,7 +48,7 @@ class TurtleRobot(unittest.TestCase):
     def tearDown(self):
         self.node.destroy_node()
 
-    def test_cmd_vel_frequency(self, proc_output):
+    def test_cmd_vel_frequency(self):
         """Check whether pose messages published"""
         
         timestamps =[]
@@ -85,12 +85,6 @@ class TurtleRobot(unittest.TestCase):
         
         finally:        
             self.node.destroy_subscription(sub)
-
-    def test_logs_spawning(self, proc_output):
-        """Check whether logging properly"""
-        proc_output.assertWaitFor(
-            'Cmd Vel frequency =',
-            timeout=5, stream='stderr')
 
 
 

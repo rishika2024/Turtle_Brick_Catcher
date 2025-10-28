@@ -10,6 +10,7 @@ def generate_launch_description():
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')    
     robo_launch_file = os.path.join(pkgPath, 'launch', 'show_turtle.launch.py')
 
+
     movement_node = launch_ros.actions.Node(       
             package='turtle_brick',
             executable='turtle_robot',
@@ -24,7 +25,6 @@ def generate_launch_description():
             parameters=[
                 {'holonomic': True}
             ],
-            condition = IfCondition(EqualsSubstitution(LaunchConfiguration('turtle_config'), 'true'))
     )
 
     robo_include = launch.actions.IncludeLaunchDescription(
@@ -44,5 +44,6 @@ def generate_launch_description():
        
         movement_node,
         turtle_node,   
-        robo_include     
+        robo_include,
+            
     ])
