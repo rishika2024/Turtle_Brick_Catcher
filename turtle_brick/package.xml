@@ -3,7 +3,7 @@
 <package format="3">
   <name>turtle_brick</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Simulates a turtle robot catching a falling brick</description>
   <maintainer email="berarishika@gmail.com">rishika2024</maintainer>
   <license>Apache-2.0</license>
 
