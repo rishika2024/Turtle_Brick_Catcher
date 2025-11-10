@@ -1,0 +1,12 @@
+Some tests fail
+build/turtle_brick/pytest.xml: 10 tests, 0 errors, 3 failures, 1 skipped
+
+Summary: 14 tests, 0 errors, 3 failures, 1 skipped
+
+Launchfiles not declarative
+
+should be loading config files as ROS 2 parameters, not importing yaml and
+reading them in the node, otherwise they are not exposed to the ros 2 parameter system
+
+Comments for ROS 2 API for node do not fully describe that api by specifying
+the publishers/subscribers/etc and there types

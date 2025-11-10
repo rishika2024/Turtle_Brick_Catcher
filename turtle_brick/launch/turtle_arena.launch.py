@@ -6,6 +6,7 @@ import os
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 def generate_launch_description():
+    # not declarative to have os.join and variable assignments
     pkgPath = launch_ros.substitutions.FindPackageShare(package='turtle_brick').find('turtle_brick')
     rviz_config_file = os.path.join(pkgPath, 'rviz/arena.rviz')
     turtle_launch_file = os.path.join(pkgPath, 'launch', 'run_turtle.launch.py')
