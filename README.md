@@ -1,6 +1,5 @@
-# homework-2-rishika2024
+# Turtle Brick Catcher
 
-ME495 Embedded Systems Homework 2
 Author: Rishika Bera
 
 This project simulates a turtle robot catching a falling brick using ROS 2 and turtlesim.
